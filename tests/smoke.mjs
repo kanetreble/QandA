@@ -1,0 +1,104 @@
+// QandA smoke test — dependency-free, run with:  node tests/smoke.mjs
+//
+// Checks the things that silently break during integration:
+//   1. index.html wires up app.js + both stylesheets (no placeholder leftovers)
+//   2. every element id app.js looks up exists in index.html
+//   3. the bundled decks parse and satisfy the data contract (assets/schema.md)
+//   4. the broken deck actually produces validation errors
+//   5. shell.css keeps the 50dvh question-pane geometry
+// Exits non-zero on the first failure group.
+
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(join(root, p), "utf8");
+
+let failures = 0;
+const ok = (msg) => console.log("  ok  " + msg);
+const bad = (msg) => { failures++; console.log(" FAIL " + msg); };
+
+// ---------------------------------------------------------------- 1. wiring
+console.log("index.html wiring");
+const html = read("index.html");
+for (const needle of [
+  'assets/js/app.js',
+  'assets/css/shell.css',
+  'assets/css/style.css',
+  'id="question-pane"',
+  'id="answer-pane"',
+  "localStorage.getItem('qanda-theme')",
+  'id="tailwind-config"',
+]) {
+  if (html.includes(needle)) ok(needle);
+  else bad("index.html missing: " + needle);
+}
+if (/Answer &amp; Rationale — MedPrep/.test(html) || /4AT/.test(html)) {
+  bad("placeholder shell content still present");
+} else {
+  ok("no placeholder content");
+}
+
+// ------------------------------------------------------- 2. app.js DOM ids
+console.log("app.js ↔ index.html ids");
+const app = read("assets/js/app.js");
+const ids = new Set();
+for (const m of app.matchAll(/\$\("([a-z0-9-]+)"\)/gi)) ids.add(m[1]);
+for (const m of app.matchAll(/getElementById\("([a-z0-9-]+)"\)/gi)) ids.add(m[1]);
+let missing = 0;
+for (const id of [...ids].sort()) {
+  if (!html.includes(`id="${id}"`)) { bad(`app.js references #${id} — not in index.html`); missing++; }
+}
+if (!missing) ok(`all ${ids.size} ids referenced by app.js exist in index.html`);
+
+// --------------------------------------------------------- 3. data contract
+console.log("bundled decks");
+const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+function checkDeck(file, { expectErrors = false } = {}) {
+  const raw = JSON.parse(read(file));
+  const deck = Array.isArray(raw) ? { title: "(bare array)", questions: raw } : raw.deck;
+  const problems = [];
+  if (!deck || typeof deck.title !== "string" || !deck.title.trim()) problems.push("deck.title");
+  if (!Array.isArray(deck.questions) || deck.questions.length === 0) problems.push("deck.questions");
+  const seen = new Set();
+  for (const [i, q] of (deck.questions || []).entries()) {
+    const at = `q[${i}]`;
+    if (typeof q.id !== "string" || !ID_RE.test(q.id)) problems.push(`${at}.id`);
+    else if (seen.has(q.id)) problems.push(`${at}.id duplicate (${q.id})`);
+    else seen.add(q.id);
+    if (typeof q.prompt !== "string" || !q.prompt.trim()) problems.push(`${at}.prompt`);
+    if (q.options !== undefined) {
+      if (!Array.isArray(q.options) || q.options.length < 2) problems.push(`${at}.options`);
+      else {
+        const labels = q.options.map((o) => o.label);
+        if (new Set(labels).size !== labels.length) problems.push(`${at}.options duplicate labels`);
+        if (!labels.includes(q.answer)) problems.push(`${at}.answer not among option labels`);
+      }
+    } else if (typeof q.answer !== "string" || !q.answer.trim()) {
+      problems.push(`${at}.answer (free-text)`);
+    }
+    if (q.rationale !== undefined && typeof q.rationale !== "string") problems.push(`${at}.rationale`);
+    if (q.difficulty !== undefined && !["easy", "medium", "hard"].includes(q.difficulty)) problems.push(`${at}.difficulty`);
+  }
+  const hasErrors = problems.length > 0;
+  if (hasErrors === expectErrors) {
+    ok(`${file}: ${expectErrors ? problems.length + " expected error(s)" : (deck.questions || []).length + " questions, contract OK"}`);
+  } else {
+    bad(`${file}: ${expectErrors ? "expected errors, got none" : "unexpected: " + problems.join("; ")}`);
+  }
+}
+checkDeck("data/sample-questions.json");
+checkDeck("data/stress-deck.json");
+checkDeck("data/broken-deck.json", { expectErrors: true });
+
+// ------------------------------------------------------------ 5. geometry
+console.log("shell.css geometry");
+const shell = read("assets/css/shell.css");
+for (const needle of ["50dvh", "overflow-y: auto", "overscroll-behavior"]) {
+  if (shell.includes(needle)) ok("shell.css contains: " + needle);
+  else bad("shell.css missing: " + needle);
+}
+
+console.log(failures ? `\n${failures} failure(s)` : "\nAll smoke checks passed.");
+process.exit(failures ? 1 : 0);

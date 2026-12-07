@@ -17,6 +17,7 @@
 /* Register a bundled deck for the built-in picker here. */
 const DECK_FILES = [
   { file: "data/sample-questions.json", label: "Sample deck" },
+  { file: "data/stress-deck.json", label: "Stress deck (long/short/table/image)" },
   { file: "data/broken-deck.json", label: "Broken deck (error-panel demo)" },
 ];
 
@@ -160,6 +161,7 @@ function validateDeck(raw, fallbackTitle) {
 function renderRichText(text) {
   const html = String(text)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1" loading="lazy">')
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[\s(])\*(?!\s)(.+?)\*(?=[\s.,;:!?)]|$)/g, "$1<em>$2</em>")
     .replace(/`(.+?)`/g, "<code>$1</code>")
@@ -167,8 +169,24 @@ function renderRichText(text) {
   const blocks = html.split(/\n{2,}/).map((block) => {
     const lines = block.split("\n");
     const isList = lines.every((l) => /^\s*[-*]\s+/.test(l));
+    const isTable = lines.length >= 2 &&
+      lines.every((l) => /^\s*\|.*\|\s*$/.test(l)) &&
+      /^\s*\|[\s:|-]+\|\s*$/.test(lines[1]);
+    if (isTable) {
+      const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const head = cells(lines[0]);
+      const body = lines.slice(2).map(cells);
+      return "<table><thead><tr>" + head.map((c) => `<th>${c}</th>`).join("") +
+        "</tr></thead><tbody>" +
+        body.map((r) => "<tr>" + r.map((c) => `<td>${c}</td>`).join("") + "</tr>").join("") +
+        "</tbody></table>";
+    }
     if (isList) {
       return "<ul>" + lines.map((l) => "<li>" + l.replace(/^\s*[-*]\s+/, "") + "</li>").join("") + "</ul>";
+    }
+    const headingOnly = lines.length === 1 && /^\s*#{1,3}\s+/.test(lines[0]);
+    if (headingOnly) {
+      return '<h4 class="rt-h">' + lines[0].replace(/^\s*#{1,3}\s+/, "") + "</h4>";
     }
     return "<p>" + lines.join("<br>") + "</p>";
   });
@@ -262,9 +280,55 @@ function buildJumpList() {
   sel.value = String(current);
 }
 
+function announce(msg) {
+  const el = $("sr-live");
+  if (el) el.textContent = msg;
+}
+
+function renderAnswerPane(q, rec) {
+  const empty = $("answer-empty");
+  const emptyText = $("answer-empty-text");
+  const callout = $("answer-callout");
+  const ratCard = $("rationale-card");
+
+  if (!rec) {
+    empty.hidden = false;
+    emptyText.innerHTML =
+      'Answer the question and press <strong>Check answer</strong> — or press <kbd>R</kbd> — and the rationale appears here.';
+    callout.hidden = true;
+    ratCard.hidden = true;
+    return;
+  }
+
+  empty.hidden = true;
+  callout.hidden = false;
+  callout.dataset.status = rec.status;
+  const badge = $("answer-badge");
+  badge.dataset.status = rec.status;
+  $("answer-badge-icon").textContent =
+    rec.status === "correct" ? "check_circle" : rec.status === "wrong" ? "cancel" : "visibility";
+  $("answer-badge-text").textContent =
+    rec.status === "correct" ? "Correct" : rec.status === "wrong" ? "Not quite" : "Revealed";
+
+  const ansOpt = Array.isArray(q.options) ? q.options.find((o) => o.label === q.answer) : null;
+  $("answer-letter").textContent = ansOpt ? ansOpt.label : "";
+  $("answer-text").textContent = ansOpt ? ansOpt.text : q.answer;
+
+  if (q.rationale) {
+    ratCard.hidden = false;
+    $("q-rationale").innerHTML = renderRichText(q.rationale);
+    const src = $("q-source");
+    src.hidden = !q.source;
+    src.textContent = q.source || "";
+  } else {
+    ratCard.hidden = true;
+  }
+}
+
 function renderQuestion() {
   buildJumpList();
   $("prev-question").disabled = current === 0;
+  $("next-question").disabled = current >= order.length;
 
   if (current >= order.length) {
     $("question-card").hidden = true;
@@ -273,6 +337,12 @@ function renderQuestion() {
     $("score-summary").textContent =
       `You answered ${s.correct} of ${s.attempted} questions correctly.` +
       (s.revealed ? ` ${s.revealed} revealed without answering.` : "");
+    $("answer-callout").hidden = true;
+    $("rationale-card").hidden = true;
+    $("answer-empty").hidden = false;
+    $("answer-empty-text").textContent =
+      "Deck complete — restart the deck or jump back to any question with the list above.";
+    announce("Deck complete. " + $("score-summary").textContent);
     return;
   }
 
@@ -335,7 +405,6 @@ function renderQuestion() {
   }
 
   const fb = $("q-feedback");
-  const rat = $("q-rationale");
   if (rec) {
     fb.hidden = false;
     if (rec.status === "correct") {
@@ -343,24 +412,18 @@ function renderQuestion() {
       fb.textContent = "✓ Correct";
     } else if (rec.status === "wrong") {
       fb.className = "q-feedback bad";
-      fb.textContent = `✗ Not quite — answer: ${q.answer}`;
+      fb.textContent = `✗ Not quite — the answer is in the pane below.`;
     } else {
       fb.className = "q-feedback revealed";
-      fb.textContent = `◐ Answer revealed: ${q.answer}`;
-    }
-    if (q.rationale) {
-      rat.hidden = false;
-      rat.innerHTML = renderRichText(q.rationale);
-    } else {
-      rat.hidden = true;
+      fb.textContent = `◐ Answer revealed — see the pane below.`;
     }
   } else {
     fb.hidden = true;
-    rat.hidden = true;
   }
-  const src = $("q-source");
-  src.hidden = !q.source;
-  src.textContent = q.source || "";
+  renderAnswerPane(q, rec);
+
+  const flatPrompt = q.prompt.replace(/\s+/g, " ").trim();
+  announce(`Question ${current + 1} of ${order.length}. ${q.topic}. ${flatPrompt}`);
 
   $("check-answer").hidden = answered;
   $("check-answer").disabled = hasOptions && !selectedLabel;
@@ -399,6 +462,7 @@ function checkAnswer() {
   renderQuestion();
   saveProgress();
   $("next-question").focus();
+  announce(correct ? "Correct." : `Not quite. The answer is ${q.answer}.`);
 }
 
 function revealAnswer() {
@@ -408,6 +472,7 @@ function revealAnswer() {
   renderQuestion();
   saveProgress();
   $("next-question").focus();
+  announce(`Answer revealed: ${q.answer}.`);
 }
 
 function go(delta) {
@@ -501,6 +566,9 @@ function showError(sourceName, errors) {
   panel.hidden = false;
   $("setup-panel").hidden = false;
   $("quiz-panel").hidden = true;
+  $("back-to-decks").hidden = true;
+  $("prev-question").disabled = true;
+  $("next-question").disabled = true;
 }
 
 async function buildDeckList() {
@@ -545,6 +613,7 @@ async function buildDeckList() {
 function showQuizPanel() {
   $("setup-panel").hidden = true;
   $("quiz-panel").hidden = false;
+  $("back-to-decks").hidden = false;
   renderQuestion();
 }
 
@@ -605,6 +674,11 @@ async function init() {
     $("quiz-panel").hidden = true;
     $("setup-panel").hidden = false;
     $("error-panel").hidden = true;
+    $("back-to-decks").hidden = true;
+    $("prev-question").disabled = true;
+    $("next-question").disabled = true;
+    $("deck-title").textContent = "QandA";
+    $("progress").textContent = "";
   });
 
   $("check-answer").addEventListener("click", checkAnswer);

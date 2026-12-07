@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Answer &amp; Rationale — MedPrep Clinical</title>
+  <title>QandA — Clinical Question Practice</title>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
@@ -160,41 +160,50 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=PT+Mono:wght@400;700&amp;family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/shell.css">
+  <link rel="stylesheet" href="assets/css/style.css">
   <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
 </head>
-<body class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface antialiased">
+<body class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <h1 class="sr-only">QandA — clinical question practice</h1>
+
   <!--
-    Layout shell (task t_c27a21fd): placeholder content only — no data logic yet.
+    Layout shell (t_c27a21fd) + app logic (t_2d5ff9d5), integrated (t_17131ad6).
     Geometry lives in assets/css/shell.css:
-      • #question-pane is EXACTLY 50dvh of the viewport (tracks resize / orientation / mobile chrome)
+      • the toolbar is outside the 50% allocation
+      • #question-pane is EXACTLY 50dvh of the viewport and scrolls internally
       • #answer-pane fills the remaining space and scrolls internally
-      • the toolbar is outside the 50% allocation and the page itself never scrolls
-    app.js is wired in by the integration task (t_17131ad6).
+      • the page itself never scrolls
+    Component styling (deck list, option buttons, badges, drop zone, error
+    panel, answer callout) lives in assets/css/style.css, themed from the
+    token palette above via CSS variables.
   -->
   <div id="app-shell">
 
-    <!-- Header / toolbar — deck title, counter, prev/next, dark-mode toggle.
+    <!-- Header / toolbar — deck title, counter, back-to-decks, prev/next, theme.
          Does NOT steal from the question pane's 50%: the question pane is
          sized against the viewport (50dvh), not against the leftover space. -->
     <header class="shrink-0 w-full px-page-margin pt-gutter-md pb-gutter-sm">
       <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-sm">
         <div class="inline-flex flex-wrap items-center justify-center gap-x-gutter-md gap-y-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
-          <span class="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">Geriatric Medicine</span>
+          <span id="deck-title" class="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">QandA</span>
           <span class="text-light-outline-variant dark:text-dark-outline-variant" aria-hidden="true">·</span>
-          <span class="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">Block 01</span>
-          <span class="text-light-outline-variant dark:text-dark-outline-variant" aria-hidden="true">·</span>
-          <span role="status" class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container">
-            <span class="font-mono text-mono-sm tabular-nums">Q 01 / 09</span>
+          <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container">
+            <span id="progress" class="font-mono text-mono-sm tabular-nums"></span>
           </span>
         </div>
 
         <div class="flex items-center gap-gutter-xs">
-          <button id="btn-prev" type="button" aria-label="Previous question"
-                  class="inline-flex items-center justify-center h-10 w-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+          <button id="back-to-decks" type="button" hidden
+                  class="inline-flex items-center gap-gutter-xs h-10 px-gutter-md rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+            Decks
+          </button>
+          <button id="prev-question" type="button" aria-label="Previous question" disabled
+                  class="inline-flex items-center justify-center h-10 w-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:hover:bg-transparent">
             <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
           </button>
-          <button id="btn-next" type="button" aria-label="Next question"
-                  class="inline-flex items-center justify-center h-10 w-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+          <button id="next-question" type="button" aria-label="Next question" disabled
+                  class="inline-flex items-center justify-center h-10 w-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:hover:bg-transparent">
             <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
           </button>
           <button id="btn-theme" type="button" aria-label="Toggle dark mode" aria-pressed="false"
@@ -206,107 +215,113 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
     </header>
 
-    <!-- QUESTION pane — exactly 50% of the viewport height; long content scrolls inside. -->
-    <section id="question-pane" aria-labelledby="question-stem"
-             class="px-page-margin py-gutter-md">
-      <!-- min-h-full (not h-full): the card fills the pane for short questions
-           but grows with long ones, and #question-pane scrolls internally. -->
-      <div class="max-w-6xl mx-auto min-h-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
-        <h1 id="question-stem"
-            class="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface text-balance pb-gutter-md border-b-2 border-light-primary-container dark:border-dark-primary-container">
-          Which of the following is a common reversible cause of delirium in an older adult?
-        </h1>
-        <fieldset class="flex flex-col gap-gutter-sm">
-          <legend class="sr-only">Answer choices</legend>
-          <label class="flex items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container dark:bg-dark-surface-container border-2 border-light-primary-container dark:border-dark-primary-container cursor-pointer">
-            <input type="radio" name="mcq-option" value="A" checked class="h-5 w-5">
-            <span class="font-mono text-title-lg text-light-primary-container dark:text-dark-primary-container">A</span>
-            <span class="font-body text-headline-md text-light-on-surface dark:text-dark-on-surface">Dehydration</span>
-          </label>
-          <label class="flex items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
-            <input type="radio" name="mcq-option" value="B" class="h-5 w-5">
-            <span class="font-mono text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">B</span>
-            <span class="font-body text-headline-md text-light-on-surface dark:text-dark-on-surface">Normal ageing</span>
-          </label>
-          <label class="flex items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
-            <input type="radio" name="mcq-option" value="C" class="h-5 w-5">
-            <span class="font-mono text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">C</span>
-            <span class="font-body text-headline-md text-light-on-surface dark:text-dark-on-surface">Presbyopia</span>
-          </label>
-          <label class="flex items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
-            <input type="radio" name="mcq-option" value="D" class="h-5 w-5">
-            <span class="font-mono text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">D</span>
-            <span class="font-body text-headline-md text-light-on-surface dark:text-dark-on-surface">Osteoarthritis</span>
-          </label>
-        </fieldset>
-      </div>
-    </section>
+    <main class="contents">
+      <!-- QUESTION pane — exactly 50% of the viewport height; long content scrolls inside. -->
+      <section id="question-pane" aria-labelledby="question-pane-title"
+               class="px-page-margin py-gutter-md">
+        <h2 id="question-pane-title" class="sr-only">Question</h2>
+        <!-- min-h-full (not h-full): the card fills the pane for short questions
+             but grows with long ones, and #question-pane scrolls internally. -->
+        <div class="max-w-6xl mx-auto min-h-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
 
-    <!-- ANSWER pane — fills all remaining vertical space, scrolls internally. -->
-    <section id="answer-pane" aria-labelledby="correct-answer-heading">
-      <div class="answer-prose px-page-margin py-gutter-lg">
+          <!-- Schema/validation errors (shown together with the deck picker) -->
+          <div id="error-panel" class="error-panel" hidden aria-live="polite"></div>
 
-        <!-- Correct answer callout (success / success-container tokens —
-             same in both themes, per the token set; dark text on the
-             light-green container keeps contrast in dark mode too) -->
-        <article class="bg-success-container rounded-md p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md mb-gutter-xl">
-          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
-            <div class="flex items-center gap-gutter-sm">
-              <span class="font-mono text-headline-md text-on-success-container tabular-nums">A</span>
-              <h2 id="correct-answer-heading" class="font-headline text-headline-lg text-on-success-container">Dehydration</h2>
+          <!-- Deck picker / first-run state -->
+          <section id="setup-panel" aria-label="Choose a deck">
+            <h2 class="setup-heading">Choose a deck</h2>
+            <p class="setup-sub">
+              Pick a bundled deck, drop a <code>.json</code> file anywhere on the page, or deep-link
+              with <code>?deck=data/sample-questions.json</code>. Data contract:
+              <a href="assets/schema.md">assets/schema.md</a>.
+            </p>
+            <div id="deck-list" class="deck-list" role="list"></div>
+            <div id="dropzone" class="dropzone" role="button" tabindex="0"
+                 aria-label="Drop a .json deck file here, or click to browse">
+              <span class="material-symbols-outlined dropzone-icon" aria-hidden="true">file_download</span>
+              <span>Drop a <code>.json</code> deck file here — or click to browse.<br>
+              <span class="dropzone-sub">Works straight from the filesystem — no server needed.</span></span>
             </div>
-            <span role="status" class="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-success text-on-success shrink-0">
-              <span class="material-symbols-outlined text-label-md" aria-hidden="true">check_circle</span>
-              <span class="font-label text-label-md">Correct</span>
-            </span>
-          </header>
-          <p class="font-body text-headline-md text-on-success-container text-pretty">
-            Dehydration impairs cerebral perfusion and electrolyte balance, making it one of the most frequent acute, reversible precipitants of delirium in older adults.
-          </p>
-        </article>
+            <div class="file-row">
+              <label for="deck-file">…or load a deck file from disk:</label>
+              <input type="file" id="deck-file" accept=".json,application/json">
+            </div>
+          </section>
 
-        <!-- Rationale / option breakdown (surface-container tokens) -->
-        <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-lg md:p-gutter-xl">
-          <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface mb-gutter-md">Why the other options are incorrect or less correct</h2>
-          <ul class="flex flex-col gap-gutter-md">
-            <li>
-              <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">B · Normal ageing</h3>
-              <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Normal cognitive ageing involves mild processing-speed slowing rather than the acute, fluctuating attention deficit characteristic of delirium.
-              </p>
-            </li>
-            <li>
-              <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">C · Presbyopia</h3>
-              <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Presbyopia is a chronic refractive error that does not directly trigger delirium, though severe unaddressed sensory impairment can occasionally worsen disorientation.
-              </p>
-            </li>
-            <li>
-              <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">D · Osteoarthritis</h3>
-              <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Osteoarthritis is a chronic degenerative joint condition that does not acutely precipitate delirium unless complicated by systemic infection or sedating analgesics.
-              </p>
-            </li>
-          </ul>
-        </article>
+          <!-- Quiz state -->
+          <div id="quiz-panel" hidden>
+            <article id="question-card">
+              <div class="q-meta">
+                <span id="q-topic" class="badge"></span>
+                <span id="q-difficulty" class="badge badge-difficulty" hidden></span>
+              </div>
+              <div id="q-prompt" class="q-prompt"></div>
+              <div id="q-options" class="q-options"></div>
+              <div id="q-freetext" class="q-freetext" hidden>
+                <label for="freetext-answer" class="sr-only">Your answer</label>
+                <input type="text" id="freetext-answer" placeholder="Type your answer…" autocomplete="off">
+              </div>
+              <div class="q-actions">
+                <button id="check-answer" class="btn btn-primary" type="button">Check answer</button>
+                <button id="reveal-answer" class="btn" type="button">Reveal answer</button>
+              </div>
+              <div id="q-feedback" class="q-feedback" hidden></div>
+            </article>
 
-        <!-- Filler paragraphs so the pane's internal scrolling is observable -->
-        <article class="mt-gutter-xl flex flex-col gap-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-          <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Clinical pearls</h2>
-          <p>
-            Delirium is an acute, fluctuating syndrome of inattention and disorganised thinking. Always search for one or more precipitants — infection, dehydration, electrolyte disturbance, new medication (especially anticholinergics and sedatives), pain, urinary retention, or constipation — before attributing confusion to “dementia”.
-          </p>
-          <p>
-            A prevention approach in older adults: adequate fluid and nutrition intake, morning light and daytime mobilisation, sleep hygiene, sensory aids (glasses, hearing aids), medication review, and avoidance of deliriogenic drugs such as benzodiazepines and first-generation antihistamines.
-          </p>
-          <p>
-            Cognitive assessment tools such as the 4AT or CAM are validated screening instruments; a positive screen warrants a full precipitant workup rather than imaging alone. Neuroimaging is reserved for focal neurological signs, head injury, or unexplained fluctuation.
-          </p>
-        </article>
+            <nav class="quiz-nav" aria-label="Question navigation">
+              <select id="topic-filter" aria-label="Filter by topic"></select>
+              <select id="jump-list" aria-label="Jump to question"></select>
+            </nav>
+            <p class="keyhint">Keyboard: <kbd>←</kbd>/<kbd>→</kbd> navigate · <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>9</kbd> pick option · <kbd>Enter</kbd> check/next · <kbd>R</kbd> reveal</p>
 
-      </div>
-    </section>
+            <div id="score-panel" class="score-panel" hidden>
+              <h2 class="score-heading">Deck complete</h2>
+              <p id="score-summary" class="score-summary"></p>
+              <button id="restart-quiz" class="btn btn-primary" type="button">Restart deck</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANSWER pane — fills all remaining vertical space, scrolls internally. -->
+      <section id="answer-pane" aria-labelledby="answer-pane-title">
+        <h2 id="answer-pane-title" class="sr-only">Answer and rationale</h2>
+        <div class="answer-prose px-page-margin py-gutter-lg">
+
+          <!-- Empty state: shown before answering (and on the deck-complete screen) -->
+          <div id="answer-empty" class="answer-empty">
+            <span class="material-symbols-outlined answer-empty-icon" aria-hidden="true">lightbulb</span>
+            <p id="answer-empty-text">Answer the question and press <strong>Check answer</strong> — or press <kbd>R</kbd> — and the rationale appears here.</p>
+          </div>
+
+          <!-- Correct-answer callout (shown once answered / revealed) -->
+          <article id="answer-callout" class="answer-callout" data-status="correct" hidden>
+            <header class="answer-callout-header">
+              <div class="answer-callout-title">
+                <span id="answer-letter" class="answer-letter"></span>
+                <h3 id="answer-text" class="answer-answer-text"></h3>
+              </div>
+              <span id="answer-badge" class="answer-badge" data-status="correct">
+                <span id="answer-badge-icon" class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                <span id="answer-badge-text"></span>
+              </span>
+            </header>
+          </article>
+
+          <!-- Rationale card (shown once answered / revealed and a rationale exists) -->
+          <article id="rationale-card" class="rationale-card" hidden>
+            <h3 class="rationale-heading">Rationale</h3>
+            <div id="q-rationale"></div>
+            <p id="q-source" class="q-source" hidden></p>
+          </article>
+
+        </div>
+      </section>
+    </main>
   </div>
+
+  <!-- Screen-reader announcements (question changes, check/reveal results). -->
+  <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
 
   <!-- Dark-mode toggle: 'class' strategy, persisted to localStorage. -->
   <script id="theme-toggle">
@@ -328,5 +343,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       sync();
     })();
   </script>
+
+  <script src="assets/js/app.js"></script>
 </body>
 </html>

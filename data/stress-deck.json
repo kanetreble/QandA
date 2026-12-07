@@ -1,0 +1,49 @@
+{
+  "deck": {
+    "title": "Stress Deck (integration test)",
+    "description": "Extreme-length content: very long rationale, one-word question, table + image in a prompt.",
+    "questions": [
+      {
+        "id": "stress-long-001",
+        "topic": "Stress Testing",
+        "prompt": "A patient presents with an extremely long rationale requirement. **This question exists to prove** the answer pane scrolls internally while the question pane stays at 50dvh. *Italic text*, `inline code`, and a lot more prose follow to make the rationale genuinely long.\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.\n\nExcepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris.\n\nInteger in mauris eu nibh euismod gravida. Duis ac tellus et risus vulputate vehicula. Donec lobortis risus a elit. Etiam tempor. Ut ullamcorper, ligula ut dictum pharetra, nisi eros bibendum elit, nec luctus magna felis sollicitudin mauris. Integer in mauris eu nibh euismod gravida.\n\nFusce commodo ullamcorper a lacus. Vestibulum ac lacinia quam. Nunc vitae orci ultricies auctor nibh. Duis tempus-sagittis congue. Vestibulum sed magna at nunc commodo placerat. Praesent blandit. Nulla nam. Integer ipsum mi, venenatis sed, laoreet ac, mollit sed, lectus. Proin quam nibh, sagittis in, eleifend ac, elmend ac, elmend.",
+        "options": [
+          { "label": "A", "text": "Long-form answer one" },
+          { "label": "B", "text": "Long-form answer two" }
+        ],
+        "answer": "A",
+        "rationale": "This rationale is deliberately enormous to prove internal scrolling.\n\n## Section one\n\nPellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas. Vestibulum tortor quam, feugiat vitae, ultricies eget, tempor sit amet, ante. Donec eu libero sit amet quam egestas semper. Aenean ultricies mi vitae est. Mauris placerat eleifend leo.\n\n## Section two\n\nQuisque sit amet est et sapien ullamcorper pharetra. Vestibulum erat wisi, condimentum sed, commodo vitae, ornare sit amet, wisi. Aenean fermentum, elit tincidunt condimentum imperdiet, luctus mauris nec nibh. Integer vitae urna.\n\n- List item one with a fair amount of text to wrap across lines\n- List item two\n- List item three\n\nPhasellus rhoncus. Aenean id metus id velit ullamcorper pulvinar. Vestibulum fermentum tortor id mi. Pellentesque porttitor, lacus in tempor condimentum, augue eros dictum tortor, nec ultrices eros tellus ac nibh.",
+        "difficulty": "medium",
+        "tags": ["stress", "long"],
+        "source": "Integration test deck"
+      },
+      {
+        "id": "stress-short-002",
+        "topic": "Stress Testing",
+        "prompt": "OK?",
+        "options": [
+          { "label": "A", "text": "Yes" },
+          { "label": "B", "text": "No" }
+        ],
+        "answer": "A",
+        "rationale": "Short.",
+        "difficulty": "easy",
+        "source": "Integration test deck"
+      },
+      {
+        "id": "stress-table-003",
+        "topic": "Stress Testing",
+        "prompt": "Interpret this table and image:\n\n| Finding | Value | Ref |\n|---|---|---|\n| Haemoglobin | 78 g/L | 130–170 |\n| MCV | 72 fL | 80–100 |\n| Ferritin | 6 µg/L | 30–400 |\n\n![Anaemic blood film placeholder](data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Crect width='120' height='60' fill='%23cde'/%3E%3Ctext x='10' y='35' font-size='14'%3Eblood film%3C/text%3E%3C/svg%3E)\n\nWhat is the most likely diagnosis?",
+        "options": [
+          { "label": "A", "text": "Iron-deficiency anaemia" },
+          { "label": "B", "text": "Anaemia of chronic disease" },
+          { "label": "C", "text": "B12 deficiency" }
+        ],
+        "answer": "A",
+        "rationale": "Microcytic, low ferritin → iron deficiency. (Table and inline-SVG image render inside the prompt.)",
+        "difficulty": "easy",
+        "source": "Integration test deck"
+      }
+    ]
+  }
+}
