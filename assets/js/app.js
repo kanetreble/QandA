@@ -122,7 +122,7 @@ function validateDeck(raw, fallbackTitle) {
             errors.push({ where: oAt, msg: `expected an object, got ${describeType(opt)}.` });
             return;
           }
-          const oExtra = Object.keys(opt).filter((k) => k !== "label" && k !== "text");
+          const oExtra = Object.keys(opt).filter((k) => k !== "label" && k !== "text" && k !== "note");
           if (oExtra.length) errors.push({ where: oAt, msg: `unknown field(s): ${oExtra.join(", ")}.` });
           if (typeof opt.label !== "string" || !opt.label || opt.label.length > 8) {
             errors.push({ where: oAt + ".label", msg: "must be a non-empty string of at most 8 characters." });
@@ -132,6 +132,7 @@ function validateDeck(raw, fallbackTitle) {
             labels.add(opt.label);
           }
           if (typeof opt.text !== "string" || !opt.text) errors.push({ where: oAt + ".text", msg: "missing or empty (required)." });
+          if (opt.note !== undefined && typeof opt.note !== "string") errors.push({ where: oAt + ".note", msg: "must be a string." });
         });
         if (q.options.length > 0 && typeof q.answer === "string" && !labels.has(q.answer)) {
           errors.push({ where: at("answer"), msg: `"${q.answer}" does not match any options[].label.` });
@@ -301,20 +302,24 @@ function announce(msg) {
 function renderAnswerPane(q, rec) {
   const empty = $("answer-empty");
   const emptyText = $("answer-empty-text");
-  const callout = $("answer-callout");
-  const ratCard = $("rationale-card");
+  const grid = $("answer-grid");
 
   if (!rec) {
     empty.hidden = false;
     emptyText.innerHTML =
       'Answer the question and press <strong>Check answer</strong> — or press <kbd>R</kbd> — and the rationale appears here.';
-    callout.hidden = true;
-    ratCard.hidden = true;
+    grid.hidden = true;
     return;
   }
 
   empty.hidden = true;
-  callout.hidden = false;
+  grid.hidden = false;
+
+  // Question stem echo (top of the left sub-column).
+  $("answer-stem").innerHTML = renderRichText(q.prompt);
+
+  // Correct-answer callout.
+  const callout = $("answer-callout");
   callout.dataset.status = rec.status;
   const badge = $("answer-badge");
   badge.dataset.status = rec.status;
@@ -327,14 +332,85 @@ function renderAnswerPane(q, rec) {
   $("answer-letter").textContent = ansOpt ? ansOpt.label : "";
   $("answer-text").textContent = ansOpt ? ansOpt.text : q.answer;
 
+  // Rationale lives inside the callout now.
   if (q.rationale) {
-    ratCard.hidden = false;
     $("q-rationale").innerHTML = renderRichText(q.rationale);
-    const src = $("q-source");
-    src.hidden = !q.source;
-    src.textContent = q.source || "";
+    $("q-rationale").hidden = false;
   } else {
-    ratCard.hidden = true;
+    $("q-rationale").innerHTML = "";
+    $("q-rationale").hidden = true;
+  }
+  const src = $("q-source");
+  src.hidden = !q.source;
+  src.textContent = q.source || "";
+
+  // Distractor breakdown: every non-answer option gets a card. The card the
+  // learner picked (on a wrong answer) is flagged "Your pick"; others
+  // "Incorrect". Per-option explanations come from the optional `note` field.
+  renderDistractors(q, rec);
+
+  // Next-question prompt card.
+  renderNextCard();
+}
+
+function renderDistractors(q, rec) {
+  const block = $("distractor-block");
+  const list = $("distractor-list");
+  list.innerHTML = "";
+
+  const options = Array.isArray(q.options) ? q.options : [];
+  const distractors = options.filter((o) => o.label !== q.answer);
+  if (!distractors.length) { block.hidden = true; return; }
+  block.hidden = false;
+
+  distractors.forEach((opt) => {
+    const picked = rec && rec.status === "wrong" && rec.selected === opt.label;
+    const card = document.createElement("article");
+    card.className = "distractor-card" + (picked ? " picked" : "");
+
+    const header = document.createElement("header");
+    header.className = "distractor-header";
+    const title = document.createElement("div");
+    title.className = "distractor-title";
+    const key = document.createElement("span");
+    key.className = "distractor-key";
+    key.textContent = opt.label;
+    const name = document.createElement("h4");
+    name.className = "distractor-name";
+    name.innerHTML = renderRichText(opt.text);
+    title.append(key, name);
+
+    const badge = document.createElement("span");
+    badge.className = "opt-badge";
+    badge.innerHTML =
+      `<span class="material-symbols-outlined" aria-hidden="true">${picked ? "highlight_off" : "cancel"}</span>`;
+    badge.append(document.createTextNode(picked ? "Your pick" : "Incorrect"));
+
+    header.append(title, badge);
+    card.appendChild(header);
+
+    if (opt.note) {
+      const note = document.createElement("div");
+      note.className = "distractor-note";
+      note.innerHTML = renderRichText(opt.note);
+      card.appendChild(note);
+    }
+    list.appendChild(card);
+  });
+}
+
+function renderNextCard() {
+  const isLast = current >= order.length - 1;
+  const pad2 = (n) => String(n).padStart(2, "0");
+  if (isLast) {
+    $("next-title").textContent = "That was the last question.";
+    $("next-sub").textContent = "See your deck summary.";
+    $("next-btn-text").textContent = "See results";
+  } else {
+    const nextQ = deck.questions[order[current + 1]];
+    $("next-title").textContent = `Ready for Question ${pad2(current + 2)}?`;
+    $("next-sub").textContent = `Next: ${nextQ.topic}`;
+    $("next-btn-text").textContent = "Next Question";
   }
 }
 
@@ -350,11 +426,14 @@ function renderQuestion() {
     $("score-summary").textContent =
       `You answered ${s.correct} of ${s.attempted} questions correctly.` +
       (s.revealed ? ` ${s.revealed} revealed without answering.` : "");
-    $("answer-callout").hidden = true;
-    $("rationale-card").hidden = true;
+    $("answer-grid").hidden = true;
     $("answer-empty").hidden = false;
+    $("q-capsule").hidden = false;
+    $("a-capsule").hidden = false;
+    $("progress").textContent = `Q ${String(order.length).padStart(2, "0")} / ${String(order.length).padStart(2, "0")}`;
+    $("a-progress").textContent = $("progress").textContent;
     $("answer-empty-text").textContent =
-      "Deck complete — restart the deck or jump back to any question with the list above.";
+      "Deck complete — restart the deck or jump back to any question with the list.";
     announce("Deck complete. " + $("score-summary").textContent);
     return;
   }
@@ -367,8 +446,14 @@ function renderQuestion() {
   selectedLabel = rec && rec.selected != null ? rec.selected : null;
 
   $("deck-title").textContent = deck.title;
-  $("progress").textContent = `${current + 1} / ${order.length}`;
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const prog = `Q ${pad2(current + 1)} / ${pad2(order.length)}`;
+  $("progress").textContent = prog;
+  $("a-progress").textContent = prog;
   $("q-topic").textContent = q.topic;
+  $("a-topic").textContent = q.topic;
+  $("q-capsule").hidden = false;
+  $("a-capsule").hidden = false;
 
   const diff = $("q-difficulty");
   if (q.difficulty) {
@@ -395,7 +480,7 @@ function renderQuestion() {
       btn.type = "button";
       btn.className = "option-btn";
       btn.dataset.label = opt.label;
-      btn.innerHTML = `<span class="opt-label"></span><span class="opt-text"></span>`;
+      btn.innerHTML = `<span class="radio-dot" aria-hidden="true"></span><span class="opt-label"></span><span class="opt-text"></span>`;
       btn.querySelector(".opt-label").textContent = opt.label + ".";
       btn.querySelector(".opt-text").innerHTML = renderRichText(opt.text);
       if (rec) {
@@ -425,10 +510,10 @@ function renderQuestion() {
       fb.textContent = "✓ Correct";
     } else if (rec.status === "wrong") {
       fb.className = "q-feedback bad";
-      fb.textContent = `✗ Not quite — the answer is in the pane below.`;
+      fb.textContent = `✗ Not quite — see the answer & rationale pane.`;
     } else {
       fb.className = "q-feedback revealed";
-      fb.textContent = `◐ Answer revealed — see the pane below.`;
+      fb.textContent = `◐ Answer revealed — see the answer & rationale pane.`;
     }
   } else {
     fb.hidden = true;
@@ -580,6 +665,8 @@ function showError(sourceName, errors) {
   $("setup-panel").hidden = false;
   $("quiz-panel").hidden = true;
   $("back-to-decks").hidden = true;
+  $("q-capsule").hidden = true;
+  $("a-capsule").hidden = true;
   $("prev-question").disabled = true;
   $("next-question").disabled = true;
 }
@@ -692,6 +779,9 @@ async function init() {
     $("next-question").disabled = true;
     $("deck-title").textContent = "QandA";
     $("progress").textContent = "";
+    $("a-progress").textContent = "";
+    $("q-capsule").hidden = true;
+    $("a-capsule").hidden = true;
   });
 
   $("check-answer").addEventListener("click", checkAnswer);
@@ -704,6 +794,7 @@ async function init() {
     saveProgress();
   });
   $("restart-quiz").addEventListener("click", restartDeck);
+  $("next-inline").addEventListener("click", () => go(1));
   $("freetext-answer").addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && !ev.isComposing) {
       if (answered) go(1); else checkAnswer();

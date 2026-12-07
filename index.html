@@ -167,29 +167,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <h1 class="sr-only">QandA — clinical question practice</h1>
 
   <!--
-    Layout shell (t_c27a21fd) + app logic (t_2d5ff9d5), integrated (t_17131ad6).
-    Geometry lives in assets/css/shell.css:
-      • the toolbar is outside the 50% allocation
-      • #question-pane is EXACTLY 50dvh of the viewport and scrolls internally
-      • #answer-pane fills the remaining space and scrolls internally
-      • the page itself never scrolls
-    Component styling (deck list, option buttons, badges, drop zone, error
-    panel, answer callout) lives in assets/css/style.css, themed from the
-    token palette above via CSS variables.
+    Two-column study surface (MedPrep exam design):
+      • LEFT  #question-pane — the Exam Question panel
+      • RIGHT #answer-pane   — the Answer & Rationale panel
+    Side by side at ≥1024px (viewport-locked; each pane scrolls internally);
+    stacked below that. Geometry lives in assets/css/shell.css; component
+    styling (exam card, radio options, callout, distractor cards, next-card)
+    lives in assets/css/style.css, themed from the token palette above.
   -->
   <div id="app-shell">
 
-    <!-- Header / toolbar — deck title, counter, back-to-decks, prev/next, theme.
-         Does NOT steal from the question pane's 50%: the question pane is
-         sized against the viewport (50dvh), not against the leftover space. -->
+    <!-- Toolbar — deck title, back-to-decks, prev/next, theme. -->
     <header class="shrink-0 w-full px-page-margin pt-gutter-md pb-gutter-sm">
       <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-sm">
         <div class="inline-flex flex-wrap items-center justify-center gap-x-gutter-md gap-y-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
           <span id="deck-title" class="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">QandA</span>
-          <span class="text-light-outline-variant dark:text-dark-outline-variant" aria-hidden="true">·</span>
-          <span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container">
-            <span id="progress" class="font-mono text-mono-sm tabular-nums"></span>
-          </span>
         </div>
 
         <div class="flex items-center gap-gutter-xs">
@@ -215,14 +207,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
     </header>
 
-    <main class="contents">
-      <!-- QUESTION pane — exactly 50% of the viewport height; long content scrolls inside. -->
-      <section id="question-pane" aria-labelledby="question-pane-title"
-               class="px-page-margin py-gutter-md">
-        <h2 id="question-pane-title" class="sr-only">Question</h2>
-        <!-- min-h-full (not h-full): the card fills the pane for short questions
-             but grows with long ones, and #question-pane scrolls internally. -->
-        <div class="max-w-6xl mx-auto min-h-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
+    <main id="study-grid">
+
+      <!-- ============ LEFT COLUMN — EXAM QUESTION ============ -->
+      <section id="question-pane" aria-labelledby="question-pane-title">
+        <div class="pane-inner">
+          <h2 id="question-pane-title" class="sr-only">Exam question</h2>
+
+          <!-- Top metadata capsule (shell parity with the answer panel) -->
+          <div id="q-capsule" class="meta-capsule" hidden>
+            <span id="q-topic" class="cap-topic"></span>
+            <span class="cap-dot" aria-hidden="true">·</span>
+            <span class="cap-badge">
+              <span id="progress" class="cap-badge-text"></span>
+            </span>
+          </div>
 
           <!-- Schema/validation errors (shown together with the deck picker) -->
           <div id="error-panel" class="error-panel" hidden aria-live="polite"></div>
@@ -250,23 +249,36 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <!-- Quiz state -->
           <div id="quiz-panel" hidden>
-            <article id="question-card">
-              <div class="q-meta">
-                <span id="q-topic" class="badge"></span>
-                <span id="q-difficulty" class="badge badge-difficulty" hidden></span>
+            <!-- Exam card: prompt (left) + radio options and action (right) -->
+            <article id="question-card" class="exam-card">
+              <div class="exam-grid">
+                <div class="exam-stem">
+                  <div class="q-meta">
+                    <span id="q-difficulty" class="badge badge-difficulty" hidden></span>
+                  </div>
+                  <div id="q-prompt" class="q-prompt"></div>
+                  <p class="exam-helper">Select the single best answer from the options, then press
+                    <strong>Check answer</strong> to review the rationale.</p>
+                </div>
+
+                <div class="exam-choices">
+                  <fieldset id="mcq-fieldset" class="mcq-fieldset">
+                    <legend class="sr-only">Answer choices</legend>
+                    <div id="q-options" class="q-options"></div>
+                  </fieldset>
+                  <div id="q-freetext" class="q-freetext" hidden>
+                    <label for="freetext-answer" class="sr-only">Your answer</label>
+                    <input type="text" id="freetext-answer" placeholder="Type your answer…" autocomplete="off">
+                  </div>
+                  <div class="q-actions">
+                    <button id="check-answer" class="btn btn-primary" type="button">Check answer</button>
+                    <button id="reveal-answer" class="btn" type="button">Reveal answer</button>
+                  </div>
+                </div>
               </div>
-              <div id="q-prompt" class="q-prompt"></div>
-              <div id="q-options" class="q-options"></div>
-              <div id="q-freetext" class="q-freetext" hidden>
-                <label for="freetext-answer" class="sr-only">Your answer</label>
-                <input type="text" id="freetext-answer" placeholder="Type your answer…" autocomplete="off">
-              </div>
-              <div class="q-actions">
-                <button id="check-answer" class="btn btn-primary" type="button">Check answer</button>
-                <button id="reveal-answer" class="btn" type="button">Reveal answer</button>
-              </div>
-              <div id="q-feedback" class="q-feedback" hidden></div>
             </article>
+
+            <div id="q-feedback" class="q-feedback" hidden></div>
 
             <nav class="quiz-nav" aria-label="Question navigation">
               <select id="topic-filter" aria-label="Filter by topic"></select>
@@ -283,10 +295,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
       </section>
 
-      <!-- ANSWER pane — fills all remaining vertical space, scrolls internally. -->
+      <!-- ============ RIGHT COLUMN — ANSWER & RATIONALE ============ -->
       <section id="answer-pane" aria-labelledby="answer-pane-title">
-        <h2 id="answer-pane-title" class="sr-only">Answer and rationale</h2>
-        <div class="answer-prose px-page-margin py-gutter-lg">
+        <div class="pane-inner">
+          <h2 id="answer-pane-title" class="sr-only">Answer and rationale</h2>
+
+          <!-- Top metadata capsule (shell parity with the exam question) -->
+          <div id="a-capsule" class="meta-capsule" hidden>
+            <span id="a-topic" class="cap-topic"></span>
+            <span class="cap-dot" aria-hidden="true">·</span>
+            <span class="cap-badge">
+              <span id="a-progress" class="cap-badge-text"></span>
+            </span>
+          </div>
 
           <!-- Empty state: shown before answering (and on the deck-complete screen) -->
           <div id="answer-empty" class="answer-empty">
@@ -294,27 +315,51 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <p id="answer-empty-text">Answer the question and press <strong>Check answer</strong> — or press <kbd>R</kbd> — and the rationale appears here.</p>
           </div>
 
-          <!-- Correct-answer callout (shown once answered / revealed) -->
-          <article id="answer-callout" class="answer-callout" data-status="correct" hidden>
-            <header class="answer-callout-header">
-              <div class="answer-callout-title">
-                <span id="answer-letter" class="answer-letter"></span>
-                <h3 id="answer-text" class="answer-answer-text"></h3>
+          <!-- Split-pane review grid (shown once answered / revealed) -->
+          <div id="answer-grid" class="review-grid" hidden>
+
+            <!-- Left sub-column: question stem echo + correct-answer callout & rationale -->
+            <div class="review-left">
+              <div class="stem-card">
+                <div id="answer-stem" class="stem-text"></div>
               </div>
-              <span id="answer-badge" class="answer-badge" data-status="correct">
-                <span id="answer-badge-icon" class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-                <span id="answer-badge-text"></span>
-              </span>
-            </header>
-          </article>
 
-          <!-- Rationale card (shown once answered / revealed and a rationale exists) -->
-          <article id="rationale-card" class="rationale-card" hidden>
-            <h3 class="rationale-heading">Rationale</h3>
-            <div id="q-rationale"></div>
-            <p id="q-source" class="q-source" hidden></p>
-          </article>
+              <article id="answer-callout" class="answer-callout" data-status="correct">
+                <header class="answer-callout-header">
+                  <div class="answer-callout-title">
+                    <span id="answer-letter" class="answer-letter"></span>
+                    <h3 id="answer-text" class="answer-answer-text"></h3>
+                  </div>
+                  <span id="answer-badge" class="answer-badge" data-status="correct">
+                    <span id="answer-badge-icon" class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                    <span id="answer-badge-text"></span>
+                  </span>
+                </header>
+                <div id="q-rationale" class="callout-rationale"></div>
+                <p id="q-source" class="q-source" hidden></p>
+              </article>
+            </div>
 
+            <!-- Right sub-column: distractor breakdown + next-question prompt -->
+            <div class="review-right">
+              <div id="distractor-block">
+                <h3 id="distractor-heading" class="distractor-heading">Why the other options are incorrect or less correct</h3>
+                <div id="distractor-list" class="distractor-list"></div>
+              </div>
+
+              <article id="next-card" class="next-card">
+                <div class="next-card-text">
+                  <h3 id="next-title" class="next-title"></h3>
+                  <p id="next-sub" class="next-sub"></p>
+                </div>
+                <button id="next-inline" class="btn btn-primary next-btn" type="button">
+                  <span id="next-btn-text">Next Question</span>
+                  <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                </button>
+              </article>
+            </div>
+
+          </div>
         </div>
       </section>
     </main>
@@ -323,7 +368,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <!-- Screen-reader announcements (question changes, check/reveal results). -->
   <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
 
-  <!-- Dark-mode toggle: 'class' strategy, persisted to localStorage. -->
   <script id="theme-toggle">
     (function () {
       var btn = document.getElementById('btn-theme');

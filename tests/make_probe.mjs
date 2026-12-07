@@ -19,13 +19,18 @@ addEventListener('error', function(e){ window.__probe.errs.push('onerror: ' + e.
 setTimeout(function () {
   var qp = document.getElementById('question-pane'), ap = document.getElementById('answer-pane');
   var p = window.__probe;
-  p.ratio = qp ? +(qp.getBoundingClientRect().height / innerHeight).toFixed(3) : null;
+  /* Two-column design: at >=1024px the panes sit side by side, each ~50%
+     of the viewport width; below that they stack and the page scrolls. */
+  var qr = qp ? qp.getBoundingClientRect() : null;
+  var ar = ap ? ap.getBoundingClientRect() : null;
+  p.ratio = qr && ar ? +(qr.width / ar.width).toFixed(3) : null;
+  p.sideBySide = !!(qr && ar && Math.abs(qr.top - ar.top) < 4 && qr.right <= ar.left + 2);
   p.pageScrollbar = document.documentElement.scrollHeight > innerHeight + 1;
   p.hOverflow = document.documentElement.scrollWidth > innerWidth + 1;
-  p.qpVisible = !!(qp && qp.getBoundingClientRect().height > 50);
+  p.qpVisible = !!(qr && qr.height > 50);
   p.progress = (document.getElementById('progress') || {}).textContent;
   p.promptLen = ((document.getElementById('q-prompt') || {}).textContent || '').length;
-  p.apFills = ap ? ap.getBoundingClientRect().height > 50 : null;
+  p.apFills = !!(ar && ar.height > 50);
   var d = document.createElement('div'); d.id = 'probe-result';
   d.textContent = 'PROBE ' + JSON.stringify(p);
   document.body.appendChild(d);

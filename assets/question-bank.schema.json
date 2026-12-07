@@ -57,7 +57,11 @@
             "additionalProperties": false,
             "properties": {
               "label": { "type": "string", "minLength": 1, "maxLength": 8 },
-              "text": { "type": "string", "minLength": 1 }
+              "text": { "type": "string", "minLength": 1 },
+              "note": {
+                "type": "string",
+                "description": "Optional per-option explanation shown on the distractor card in the answer pane (why this option is incorrect or less correct)."
+              }
             }
           },
           "description": "Present for multiple-choice questions; omit or [] for free-text."

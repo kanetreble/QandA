@@ -5,7 +5,7 @@
 //   2. every element id app.js looks up exists in index.html
 //   3. the bundled decks parse and satisfy the data contract (assets/schema.md)
 //   4. the broken deck actually produces validation errors
-//   5. shell.css keeps the 50dvh question-pane geometry
+//   5. shell.css keeps the two-column side-by-side geometry (>=1024px)
 // Exits non-zero on the first failure group.
 
 import { readFileSync } from "node:fs";
@@ -79,6 +79,11 @@ function checkDeck(file, { expectErrors = false } = {}) {
       problems.push(`${at}.answer (free-text)`);
     }
     if (q.rationale !== undefined && typeof q.rationale !== "string") problems.push(`${at}.rationale`);
+    if (Array.isArray(q.options)) {
+      q.options.forEach((o, j) => {
+        if (o.note !== undefined && typeof o.note !== "string") problems.push(`${at}.options[${j}].note`);
+      });
+    }
     if (q.difficulty !== undefined && !["easy", "medium", "hard"].includes(q.difficulty)) problems.push(`${at}.difficulty`);
   }
   const hasErrors = problems.length > 0;
@@ -95,7 +100,7 @@ checkDeck("data/broken-deck.json", { expectErrors: true });
 // ------------------------------------------------------------ 5. geometry
 console.log("shell.css geometry");
 const shell = read("assets/css/shell.css");
-for (const needle of ["50dvh", "overflow-y: auto", "overscroll-behavior"]) {
+for (const needle of ["grid-template-columns: 1fr 1fr", "min-width: 1024px", "overflow-y: auto", "overscroll-behavior"]) {
   if (shell.includes(needle)) ok("shell.css contains: " + needle);
   else bad("shell.css missing: " + needle);
 }

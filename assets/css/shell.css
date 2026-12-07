@@ -1,14 +1,13 @@
 /* QandA — layout shell.
  *
- * Viewport-locked split panes:
- *   • #question-pane is EXACTLY 50% of the viewport height (dvh, so it
- *     tracks window resize, orientation change and mobile browser chrome).
- *   • #answer-pane fills all remaining vertical space and scrolls internally.
- *   • The page itself never scrolls — no page-level scrollbar, no
- *     double-scroll with the panes.
+ * Side-by-side two-column study surface (MedPrep exam design):
+ *   • ≥1024px: the question pane and the answer/rationale pane sit side by
+ *     side, each ~50% of the viewport width. The shell is viewport-locked:
+ *     the page never scrolls; each pane scrolls internally.
+ *   • <1024px: the columns stack and the page scrolls normally.
  *
  * Colours come from the Tailwind token set in index.html (light-*/dark-*
- * pairs); this file only handles geometry, reading measure and focus.
+ * pairs); this file only handles geometry, the reading measure and focus.
  */
 
 html,
@@ -20,70 +19,62 @@ body {
   margin: 0;
 }
 
-/* Shell: full viewport, column flex, clipped. */
+/* Shell: full viewport, column flex. */
 #app-shell {
-  height: 100vh;  /* fallback */
-  height: 100dvh; /* dynamic viewport height — the point of the exercise */
+  min-height: 100vh;  /* fallback */
+  min-height: 100dvh; /* dynamic viewport height */
   display: flex;
   flex-direction: column;
-  overflow: hidden;
 }
 
-/* QUESTION pane — exactly half the viewport, never grows or shrinks.
- * Long questions scroll INSIDE the pane. */
-#question-pane {
-  flex: 0 0 auto;
-  height: 50vh;  /* fallback */
-  height: 50dvh;
+/* Two-column study grid: stacked by default, side by side at ≥1024px. */
+#study-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 1fr;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
-/* ANSWER pane — everything the question pane and toolbar leave behind.
- * Scrolls internally when the rationale overflows. */
-#answer-pane {
-  flex: 1 1 0%;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-/* Reading column: ~70ch measure, centred, large type, generous leading. */
-.answer-prose {
-  max-width: 70ch;
-  margin-inline: auto;
-  font-size: 1.125rem; /* 18px base — larger than the 15–17px UI tokens */
-  line-height: 1.75;
-}
-
-.answer-prose p {
-  margin: 0 0 1em;
-}
-
-.answer-prose p:last-child {
-  margin-bottom: 0;
-}
-
-.answer-prose ul,
-.answer-prose ol {
-  margin: 0 0 1em;
-  padding-left: 1.4em;
-}
-
-.answer-prose li {
-  margin: 0.25em 0;
-}
-
-.answer-prose code {
-  font-family: "PT Mono", ui-monospace, monospace;
-  font-size: 0.9em;
-}
-
-/* Thin, unobtrusive scrollbars in both themes. */
 #question-pane,
 #answer-pane {
-  scrollbar-width: thin;
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (min-width: 1024px) {
+  /* Viewport-locked: only the two panes scroll. */
+  #app-shell {
+    height: 100vh;  /* fallback */
+    height: 100dvh;
+    overflow: hidden;
+  }
+  #study-grid {
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+  }
+  #question-pane,
+  #answer-pane {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+
+/* Inner column: centred reading measure with page gutters. */
+.pane-inner {
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 24px; /* page-margin */
+  display: flex;
+  flex-direction: column;
+  gap: 24px; /* gutter-lg */
+}
+
+@media (min-width: 1024px) {
+  .pane-inner {
+    padding: 32px 24px; /* gutter-xl block, page-margin inline */
+  }
 }
 
 /* Visible focus ring everywhere, themed. */

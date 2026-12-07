@@ -10,27 +10,29 @@ the rationale — no build step, no install, no account.
 
 ## Layout
 
-The app is a viewport-locked, two-pane study surface: the **question pane takes
-exactly 50% of the viewport height**, the **answer/rationale pane fills the
-rest**. Each pane scrolls internally; the page itself never scrolls.
+The app is a **two-column study surface** (MedPrep exam design): the
+**Exam Question** pane sits on the left and the **Answer & Rationale** pane on
+the right, each about 50% of the viewport width. At ≥1024px the shell is
+viewport-locked — the page never scrolls and each pane scrolls internally.
+Below 1024px the columns stack and the page scrolls normally. Each pane is
+capped by a metadata capsule showing the topic and `Q n / N`.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  QandA · 1 / 9            [← Decks]  [◀] [▶]  [🌙]           │  toolbar
-├──────────────────────────────────────────────────────────────┤
-│  Cardiology · easy                                           │
-│  A 62-year-old man presents with crushing central chest      │
-│  pain radiating to his left arm…                             │
-│  ( ) A. Acute anterior STEMI                                 │
-│  (•) B. Pulmonary embolism                                   │
-│  …                                    [Check answer]         │  question pane
-│  topic filter ▾      jump list ▾                             │  = exactly 50dvh
-├──────────────────────────────────────────────────────────────┤
-│  ✓ Correct — A. Acute anterior STEMI                         │
-│  Rationale                                                   │
-│  Anterior lead changes (V2–V4) plus a typical ischaemic      │  answer pane
-│  pain pattern localise the infarct to the LAD territory…     │  = remaining height
-└──────────────────────────────────────────────────────────────┘
+│  [← Decks]   Deck title   [◀] [▶]   [🌙]                     │  toolbar
+├────────────────────────────┬─────────────────────────────────┤
+│   Cardiology · Q 01 / 09   │    Cardiology · Q 01 / 09       │  capsules
+│  ┌──────────────────────┐  │  ┌───────────────────────────┐  │
+│  │ exam card            │  │  │ question stem (echo)     │  │
+│  │  prompt + options    │  │  ├───────────────────────────┤  │
+│  │  [Check answer]      │  │  │ ✓ Correct — A. Acute…    │  │
+│  └──────────────────────┘  │  │ rationale + source       │  │  answer pane
+│  topic filter ▾ jump ▾     │  ├───────────────────────────┤  │  (review grid:
+│  [◀] 1/9 [▶]               │  │ distractor cards         │  │   stem+callout
+├────────────────────────────┤  ├───────────────────────────┤  │   vs distractors
+│      question pane         │  │ Ready for Question 02?   │  │   + next card)
+│      (~50% width)          │  │ [Next Question]          │  │
+└────────────────────────────┴─────────────────────────────────┘
 ```
 
 ## Requirements
@@ -185,6 +187,7 @@ Field meanings:
 | `options` | no | `{label, text}` pairs for multiple choice. Omit for free-text questions. Labels ≤ 8 chars, unique. |
 | `answer` | yes | For MC: the **`label`** of the correct option (case-sensitive, not the text). For free-text: the expected answer; `/` or `or` separates accepted alternatives. |
 | `rationale` | no | Explanation shown in the answer pane after answering. Same rich-text rules; `\n\n` for new paragraphs. Strongly recommended. |
+| `options[].note` | no | Per-option explanation on the distractor card in the answer pane — why that option is incorrect or less correct. Same rich-text rules. |
 | `difficulty` | no | `"easy"`, `"medium"` or `"hard"` — shown as a badge. |
 | `tags` | no | Free-form keywords. |
 | `source` | no | Citation shown under the rationale. |
@@ -213,7 +216,7 @@ this.
 ```
 index.html                  # app shell (single page) — Tailwind tokens + split-pane layout
 assets/
-  css/shell.css             # pane geometry: 50dvh question pane, filling answer pane
+  css/shell.css             # pane geometry: two-column grid, viewport lock at ≥1024px
   css/style.css             # component styling, themed from the token palette
   js/app.js                 # quiz logic + mini-markdown renderer (no dependencies)
   schema.md                 # DATA CONTRACT — read this before authoring decks

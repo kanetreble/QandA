@@ -40,6 +40,7 @@ when bare, the filename is used instead.
 | `options`   | array of objects    | no       | Present for multiple-choice questions. Omit (or `[]`) for free-text questions. |
 | `options[].label`   | string    | yes*     | Unique option identifier, e.g. `"A"`, `"B"`, … or `"opt1"`. This is what `answer` references. |
 | `options[].text`    | string    | yes*     | Option body. Same markdown/HTML rules as `prompt`. |
+| `options[].note`    | string    | no       | Per-option explanation shown on the distractor card in the answer pane ("Why the other options are incorrect or less correct"). Same markdown/HTML rules. Recommended for MC questions — the design's review column is built around it. |
 | `answer`    | string              | yes      | For multiple choice: the **`label`** of the correct option (NOT the text, NOT the index). For free-text: the expected answer string; the tool compares case-insensitively after trimming. |
 | `rationale` | string              | no       | Explanation shown after answering. Rich text — same markdown/HTML rules as `prompt`. May be multi-paragraph (use `\n\n` between paragraphs). Strongly recommended; the tool is for learning, not just scoring. |
 | `difficulty`| string              | no       | `"easy" \| "medium" \| "hard"`. Used for filtering/sorting. |
@@ -65,9 +66,9 @@ when bare, the filename is used instead.
   "prompt": "A 62-year-old man presents with **crushing central chest pain** radiating to his left arm, diaphoresis, and ECG changes in V2–V4. What is the most likely diagnosis?",
   "options": [
     { "label": "A", "text": "Acute anterior STEMI" },
-    { "label": "B", "text": "Pulmonary embolism" },
-    { "label": "C", "text": "Aortic dissection" },
-    { "label": "D", "text": "Pericarditis" }
+    { "label": "B", "text": "Pulmonary embolism", "note": "More classically pleuritic pain with hypoxia and sinus tachycardia rather than localised ST elevation." },
+    { "label": "C", "text": "Aortic dissection", "note": "Tearing pain radiating to the back, often with asymmetric pulses." },
+    { "label": "D", "text": "Pericarditis", "note": "Positional pain (worse lying flat, better sitting forward) with diffuse concave ST elevation and PR depression." }
   ],
   "answer": "A",
   "rationale": "Anterior lead changes (V2–V4) plus a typical ischaemic pain pattern localise to the LAD territory.\n\nPE would more classically present with pleuritic pain and hypoxia; dissection pain is tearing and may radiate to the back; pericarditis pain is positional (worse lying flat, better sitting forward).",
@@ -97,4 +98,7 @@ when bare, the filename is used instead.
   that is the MedPrep house style.
 - Keep `rationale` teaching-focused: explain *why the right answer is right* and
   *why the best distractors are wrong*.
+- For MC questions, also fill `options[].note` on the distractors — one or two
+  sentences each explaining why that option is incorrect or less correct. These
+  render as the per-option cards in the answer pane's review column.
 - Unicode is fine (µg, ±, →, —, accented names); the file is UTF-8, no BOM.
