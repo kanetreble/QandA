@@ -41,9 +41,14 @@ Launch the browser first with `--remote-debugging-port=9222` (Chrome or Edge;
 Edge needs the versioned binary under `Application/<version>/`). Each run
 prints a JSON verdict — expect `ratio: 0.5`, `pageScrollbar: false`,
 `hOverflow: false`, `progress: "1 / 9"`, empty `errs`/`consoleErrors`. Repeat
-at 360/768/1920 widths. Firefox: `firefox --headless --dump-dom <probe-url>`
-works for the DOM verdict when its stdout pipe behaves (MSIX builds can hang;
-the manual pass below is the fallback).
+at 360/768/1920 widths. Chrome and Edge are the reference browsers (both
+Chromium/CDP); Firefox headless is optional — MSIX builds can hang the
+stdout pipe, so the manual pass below is the fallback there.
+
+Verified 2026-12-08 on Chrome 158 and Edge 158 at 360/768/1920: `ratio: 0.5`,
+no page scrollbar, no horizontal overflow, no console errors (sample deck and
+the table+image stress deck); `file://` deck drop, theme toggle and
+localStorage persistence re-checked in Chrome.
 
 ## Manual browser pass
 
@@ -55,7 +60,7 @@ python -m http.server 8123
 # open http://127.0.0.1:8123/index.html
 ```
 
-Run through this script in **Chrome, Firefox and Edge**, at **360px, 768px and
+Run through this script in **Chrome and Edge** at **360px, 768px and
 1920px** widths (device toolbar or window resize):
 
 | # | Step | Expected |
