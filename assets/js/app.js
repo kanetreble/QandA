@@ -197,6 +197,19 @@ function renderRichText(text) {
 function storageKey() { return LS_PREFIX + deckKey; }
 const LAST_DECK_KEY = LS_PREFIX + "last";
 
+/* Flatten mini-markdown to plain speech text for aria-live announcements and
+ * jump-list snippets: images -> alt, links -> text, drop heading/inline
+ * markers, collapse whitespace. Tables become a run of cell words. */
+function flattenText(text) {
+  return String(text)
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/^\s*#{1,3}\s+/gm, "")
+    .replace(/[`*|]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function saveProgress() {
   const recs = {};
   for (const [id, r] of records) recs[id] = r;
@@ -268,7 +281,7 @@ function buildJumpList() {
       : "";
     const o = document.createElement("option");
     o.value = String(pos);
-    const flat = q.prompt.replace(/\s+/g, " ").trim();
+    const flat = flattenText(q.prompt);
     const snippet = flat.length > 60 ? flat.slice(0, 60) + "…" : flat;
     o.textContent = `${pos + 1}. ${q.topic} — ${snippet}${mark}`;
     sel.appendChild(o);
@@ -422,7 +435,7 @@ function renderQuestion() {
   }
   renderAnswerPane(q, rec);
 
-  const flatPrompt = q.prompt.replace(/\s+/g, " ").trim();
+  const flatPrompt = flattenText(q.prompt);
   announce(`Question ${current + 1} of ${order.length}. ${q.topic}. ${flatPrompt}`);
 
   $("check-answer").hidden = answered;

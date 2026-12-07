@@ -15,10 +15,13 @@ assets/
   question-bank.schema.json # JSON Schema (draft 2020-12) for deck files
 data/
   sample-questions.json     # sample deck (9 questions, all fields exercised)
+  stress-deck.json          # integration-test deck (long rationale, table, image)
   broken-deck.json          # demo deck that triggers the error panel
 tests/
   smoke.mjs                 # dependency-free smoke test (node tests/smoke.mjs)
-TESTING.md                  # smoke test + manual browser test script
+  make_probe.mjs            # regenerates __probe.html from index.html
+  cdp_probe.mjs             # headless Chrome/Edge geometry+errors probe (CDP)
+TESTING.md                  # smoke test + automated probe + manual browser script
 ```
 
 ## Using the tool
@@ -40,6 +43,13 @@ TESTING.md                  # smoke test + manual browser test script
 
 ```sh
 node tests/smoke.mjs   # wiring, DOM ids, data contract, geometry invariants
+```
+
+Cross-browser layout probe (headless Chrome/Edge via CDP):
+
+```sh
+node tests/make_probe.mjs && python -m http.server 8123
+node tests/cdp_probe.mjs 9222 "http://127.0.0.1:8123/__probe.html?deck=data/sample-questions.json" 360 740
 ```
 
 See [TESTING.md](TESTING.md) for the full manual browser test script

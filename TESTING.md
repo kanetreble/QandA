@@ -23,6 +23,28 @@ Checks, without a browser:
 
 Exit code 0 = pass.
 
+## Automated cross-browser probe
+
+`tests/make_probe.mjs` regenerates `__probe.html` (index.html + a measurement
+script). It records, after the deck renders: the question-pane/viewport ratio,
+page-level scrollbar, horizontal overflow, and console errors — into a
+`#probe-result` div.
+
+```sh
+node tests/make_probe.mjs
+python -m http.server 8123
+# Chrome / Edge (headless, via CDP):
+node tests/cdp_probe.mjs 9222 "http://127.0.0.1:8123/__probe.html?deck=data/sample-questions.json" 360 740
+```
+
+Launch the browser first with `--remote-debugging-port=9222` (Chrome or Edge;
+Edge needs the versioned binary under `Application/<version>/`). Each run
+prints a JSON verdict — expect `ratio: 0.5`, `pageScrollbar: false`,
+`hOverflow: false`, `progress: "1 / 9"`, empty `errs`/`consoleErrors`. Repeat
+at 360/768/1920 widths. Firefox: `firefox --headless --dump-dom <probe-url>`
+works for the DOM verdict when its stdout pipe behaves (MSIX builds can hang;
+the manual pass below is the fallback).
+
 ## Manual browser pass
 
 Serve the folder (fetch is blocked on `file://`, so bundled-deck buttons need
