@@ -3,79 +3,330 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>QandA — Clinical Question Tool</title>
-  <link rel="stylesheet" href="assets/css/style.css">
+  <title>Answer &amp; Rationale — MedPrep Clinical</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#146C2E',
+        'on-success': '#FFFFFF',
+        'success-container': '#E8F5E9',
+        'on-success-container': '#0B4619',
+        'warning': '#8C5000',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFF3E0',
+        'on-warning-container': '#5A3200',
+        'light-primary': '#002981',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#003CB3',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#0D677B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#9FE8FF',
+        'light-on-secondary-container': '#003641',
+        'light-tertiary': '#611700',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#882400',
+        'light-on-tertiary-container': '#FFFFFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F9F9FF',
+        'light-on-background': '#101C2D',
+        'light-surface': '#F9F9FF',
+        'light-surface-dim': '#CEDBF2',
+        'light-surface-bright': '#F9F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0F3FF',
+        'light-surface-container': '#E6EEFF',
+        'light-surface-container-high': '#DDE9FF',
+        'light-surface-container-highest': '#D7E3FB',
+        'light-on-surface': '#101C2D',
+        'light-surface-variant': '#E0E1F2',
+        'light-on-surface-variant': '#434653',
+        'light-outline': '#747685',
+        'light-outline-variant': '#C4C5D6',
+        'light-inverse-surface': '#253143',
+        'light-inverse-on-surface': '#EBF1FF',
+        'light-inverse-primary': '#B6C4FF',
+        'dark-primary': '#B6C4FF',
+        'dark-on-primary': '#00287E',
+        'dark-primary-container': '#003CB3',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#89D1E7',
+        'dark-on-secondary': '#003641',
+        'dark-secondary-container': '#006276',
+        'dark-on-secondary-container': '#93DCF2',
+        'dark-tertiary': '#FFB59F',
+        'dark-on-tertiary': '#5E1600',
+        'dark-tertiary-container': '#882400',
+        'dark-on-tertiary-container': '#FFFFFF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#071424',
+        'dark-on-background': '#D7E3FB',
+        'dark-surface': '#071424',
+        'dark-surface-dim': '#071424',
+        'dark-surface-bright': '#2E3A4C',
+        'dark-surface-container-lowest': '#030E1F',
+        'dark-surface-container-low': '#101C2D',
+        'dark-surface-container': '#142031',
+        'dark-surface-container-high': '#1E2A3C',
+        'dark-surface-container-highest': '#293548',
+        'dark-on-surface': '#D7E3FB',
+        'dark-surface-variant': '#434653',
+        'dark-on-surface-variant': '#C4C5D6',
+        'dark-outline': '#8E909F',
+        'dark-outline-variant': '#434653',
+        'dark-inverse-surface': '#D7E3FB',
+        'dark-inverse-on-surface': '#253143',
+        'dark-inverse-primary': '#2C55CA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Archivo"', 'sans-serif'],
+        'headline': ['"Archivo"', 'sans-serif'],
+        'title': ['"Archivo"', 'sans-serif'],
+        'body': ['"PT Sans"', 'sans-serif'],
+        'label': ['"Archivo"', 'sans-serif'],
+        'mono': ['"PT Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '30px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <!-- Theme bootstrap: apply the persisted (or system) theme before first paint. -->
+  <script id="theme-bootstrap">
+    (function () {
+      try {
+        var saved = localStorage.getItem('qanda-theme');
+        var dark = saved ? saved === 'dark'
+                         : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) { /* file:// or private mode — stay light */ }
+    })();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=PT+Mono:wght@400;700&amp;family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/shell.css">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
 </head>
-<body>
-  <header class="app-header">
-    <h1>QandA</h1>
-    <p class="tagline">Browser-based clinical question practice</p>
-  </header>
+<body class="bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface antialiased">
+  <!--
+    Layout shell (task t_c27a21fd): placeholder content only — no data logic yet.
+    Geometry lives in assets/css/shell.css:
+      • #question-pane is EXACTLY 50dvh of the viewport (tracks resize / orientation / mobile chrome)
+      • #answer-pane fills the remaining space and scrolls internally
+      • the toolbar is outside the 50% allocation and the page itself never scrolls
+    app.js is wired in by the integration task (t_17131ad6).
+  -->
+  <div id="app-shell">
 
-  <main id="app">
-    <section id="error-panel" class="error-panel" hidden aria-live="polite"></section>
+    <!-- Header / toolbar — deck title, counter, prev/next, dark-mode toggle.
+         Does NOT steal from the question pane's 50%: the question pane is
+         sized against the viewport (50dvh), not against the leftover space. -->
+    <header class="shrink-0 w-full px-page-margin pt-gutter-md pb-gutter-sm">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-sm">
+        <div class="inline-flex flex-wrap items-center justify-center gap-x-gutter-md gap-y-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
+          <span class="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">Geriatric Medicine</span>
+          <span class="text-light-outline-variant dark:text-dark-outline-variant" aria-hidden="true">·</span>
+          <span class="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">Block 01</span>
+          <span class="text-light-outline-variant dark:text-dark-outline-variant" aria-hidden="true">·</span>
+          <span role="status" class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container">
+            <span class="font-mono text-mono-sm tabular-nums">Q 01 / 09</span>
+          </span>
+        </div>
 
-    <section id="setup-panel">
-      <h2>Choose a deck</h2>
-      <div id="deck-list" class="deck-list" role="list"></div>
-      <div class="local-deck">
-        <label for="deck-file">…or load a deck file from disk:</label>
-        <input type="file" id="deck-file" accept=".json,application/json">
+        <div class="flex items-center gap-gutter-xs">
+          <button id="btn-prev" type="button" aria-label="Previous question"
+                  class="inline-flex items-center justify-center h-10 w-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+          </button>
+          <button id="btn-next" type="button" aria-label="Next question"
+                  class="inline-flex items-center justify-center h-10 w-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+          </button>
+          <button id="btn-theme" type="button" aria-label="Toggle dark mode" aria-pressed="false"
+                  class="inline-flex items-center justify-center h-10 w-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
+            <span id="icon-dark" class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
+            <span id="icon-light" class="material-symbols-outlined" aria-hidden="true" hidden>light_mode</span>
+          </button>
+        </div>
       </div>
-      <div id="dropzone" class="dropzone" role="button" tabindex="0"
-           aria-label="Drop a .json deck file here, or click to browse">
-        <span class="dropzone-icon" aria-hidden="true">⬇</span>
-        <span>Drop a <code>.json</code> deck file here — or click to browse.<br>
-        <span class="dropzone-sub">Deep links work too: <code>?deck=data/sample-questions.json</code></span></span>
+    </header>
+
+    <!-- QUESTION pane — exactly 50% of the viewport height; long content scrolls inside. -->
+    <section id="question-pane" aria-labelledby="question-stem"
+             class="px-page-margin py-gutter-md">
+      <!-- min-h-full (not h-full): the card fills the pane for short questions
+           but grows with long ones, and #question-pane scrolls internally. -->
+      <div class="max-w-6xl mx-auto min-h-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant rounded-lg p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-lg">
+        <h1 id="question-stem"
+            class="font-display text-display-md-mobile md:text-display-md text-light-on-surface dark:text-dark-on-surface text-balance pb-gutter-md border-b-2 border-light-primary-container dark:border-dark-primary-container">
+          Which of the following is a common reversible cause of delirium in an older adult?
+        </h1>
+        <fieldset class="flex flex-col gap-gutter-sm">
+          <legend class="sr-only">Answer choices</legend>
+          <label class="flex items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container dark:bg-dark-surface-container border-2 border-light-primary-container dark:border-dark-primary-container cursor-pointer">
+            <input type="radio" name="mcq-option" value="A" checked class="h-5 w-5">
+            <span class="font-mono text-title-lg text-light-primary-container dark:text-dark-primary-container">A</span>
+            <span class="font-body text-headline-md text-light-on-surface dark:text-dark-on-surface">Dehydration</span>
+          </label>
+          <label class="flex items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+            <input type="radio" name="mcq-option" value="B" class="h-5 w-5">
+            <span class="font-mono text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">B</span>
+            <span class="font-body text-headline-md text-light-on-surface dark:text-dark-on-surface">Normal ageing</span>
+          </label>
+          <label class="flex items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+            <input type="radio" name="mcq-option" value="C" class="h-5 w-5">
+            <span class="font-mono text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">C</span>
+            <span class="font-body text-headline-md text-light-on-surface dark:text-dark-on-surface">Presbyopia</span>
+          </label>
+          <label class="flex items-center gap-gutter-md p-gutter-md rounded bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant cursor-pointer">
+            <input type="radio" name="mcq-option" value="D" class="h-5 w-5">
+            <span class="font-mono text-title-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">D</span>
+            <span class="font-body text-headline-md text-light-on-surface dark:text-dark-on-surface">Osteoarthritis</span>
+          </label>
+        </fieldset>
       </div>
     </section>
 
-    <section id="quiz-panel" hidden>
-      <div class="quiz-toolbar">
-        <button id="back-to-decks" class="btn btn-ghost" type="button">← Decks</button>
-        <span id="deck-title" class="deck-title"></span>
-        <select id="topic-filter" aria-label="Filter by topic"></select>
-        <span id="progress" class="progress"></span>
-      </div>
+    <!-- ANSWER pane — fills all remaining vertical space, scrolls internally. -->
+    <section id="answer-pane" aria-labelledby="correct-answer-heading">
+      <div class="answer-prose px-page-margin py-gutter-lg">
 
-      <article id="question-card" class="question-card">
-        <div class="q-meta">
-          <span id="q-topic" class="badge"></span>
-          <span id="q-difficulty" class="badge badge-difficulty" hidden></span>
-        </div>
-        <div id="q-prompt" class="q-prompt"></div>
-        <div id="q-options" class="q-options"></div>
-        <div id="q-freetext" class="q-freetext" hidden>
-          <input type="text" id="freetext-answer" placeholder="Type your answer…" autocomplete="off">
-        </div>
-        <div class="q-actions">
-          <button id="check-answer" class="btn btn-primary" type="button">Check answer</button>
-          <button id="reveal-answer" class="btn" type="button">Reveal answer</button>
-        </div>
-        <div id="q-feedback" class="q-feedback" hidden></div>
-        <div id="q-rationale" class="q-rationale" hidden></div>
-        <div id="q-source" class="q-source" hidden></div>
-      </article>
+        <!-- Correct answer callout (success / success-container tokens —
+             same in both themes, per the token set; dark text on the
+             light-green container keeps contrast in dark mode too) -->
+        <article class="bg-success-container rounded-md p-gutter-lg md:p-gutter-xl flex flex-col gap-gutter-md mb-gutter-xl">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="font-mono text-headline-md text-on-success-container tabular-nums">A</span>
+              <h2 id="correct-answer-heading" class="font-headline text-headline-lg text-on-success-container">Dehydration</h2>
+            </div>
+            <span role="status" class="inline-flex items-center gap-gutter-xs px-3 py-1 rounded-full bg-success text-on-success shrink-0">
+              <span class="material-symbols-outlined text-label-md" aria-hidden="true">check_circle</span>
+              <span class="font-label text-label-md">Correct</span>
+            </span>
+          </header>
+          <p class="font-body text-headline-md text-on-success-container text-pretty">
+            Dehydration impairs cerebral perfusion and electrolyte balance, making it one of the most frequent acute, reversible precipitants of delirium in older adults.
+          </p>
+        </article>
 
-      <nav class="quiz-nav" aria-label="Question navigation">
-        <button id="prev-question" class="btn" type="button">← Previous</button>
-        <select id="jump-list" class="jump-list" aria-label="Jump to question"></select>
-        <button id="next-question" class="btn btn-primary" type="button">Next →</button>
-      </nav>
-      <p class="keyhint">Keyboard: <kbd>←</kbd>/<kbd>→</kbd> navigate · <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>9</kbd> pick option · <kbd>Enter</kbd> check/next · <kbd>R</kbd> reveal</p>
+        <!-- Rationale / option breakdown (surface-container tokens) -->
+        <article class="bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-md p-gutter-lg md:p-gutter-xl">
+          <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface mb-gutter-md">Why the other options are incorrect or less correct</h2>
+          <ul class="flex flex-col gap-gutter-md">
+            <li>
+              <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">B · Normal ageing</h3>
+              <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Normal cognitive ageing involves mild processing-speed slowing rather than the acute, fluctuating attention deficit characteristic of delirium.
+              </p>
+            </li>
+            <li>
+              <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">C · Presbyopia</h3>
+              <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Presbyopia is a chronic refractive error that does not directly trigger delirium, though severe unaddressed sensory impairment can occasionally worsen disorientation.
+              </p>
+            </li>
+            <li>
+              <h3 class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">D · Osteoarthritis</h3>
+              <p class="text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Osteoarthritis is a chronic degenerative joint condition that does not acutely precipitate delirium unless complicated by systemic infection or sedating analgesics.
+              </p>
+            </li>
+          </ul>
+        </article>
 
-      <div id="score-panel" class="score-panel" hidden>
-        <h2>Deck complete</h2>
-        <p id="score-summary"></p>
-        <button id="restart-quiz" class="btn btn-primary" type="button">Restart deck</button>
+        <!-- Filler paragraphs so the pane's internal scrolling is observable -->
+        <article class="mt-gutter-xl flex flex-col gap-gutter-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <h2 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Clinical pearls</h2>
+          <p>
+            Delirium is an acute, fluctuating syndrome of inattention and disorganised thinking. Always search for one or more precipitants — infection, dehydration, electrolyte disturbance, new medication (especially anticholinergics and sedatives), pain, urinary retention, or constipation — before attributing confusion to “dementia”.
+          </p>
+          <p>
+            A prevention approach in older adults: adequate fluid and nutrition intake, morning light and daytime mobilisation, sleep hygiene, sensory aids (glasses, hearing aids), medication review, and avoidance of deliriogenic drugs such as benzodiazepines and first-generation antihistamines.
+          </p>
+          <p>
+            Cognitive assessment tools such as the 4AT or CAM are validated screening instruments; a positive screen warrants a full precipitant workup rather than imaging alone. Neuroimaging is reserved for focal neurological signs, head injury, or unexplained fluctuation.
+          </p>
+        </article>
+
       </div>
     </section>
-  </main>
+  </div>
 
-  <footer class="app-footer">
-    <p>Data contract: <a href="assets/schema.md">assets/schema.md</a> · Sample deck: <code>data/sample-questions.json</code></p>
-  </footer>
-
-  <script src="assets/js/app.js"></script>
+  <!-- Dark-mode toggle: 'class' strategy, persisted to localStorage. -->
+  <script id="theme-toggle">
+    (function () {
+      var btn = document.getElementById('btn-theme');
+      var iconDark = document.getElementById('icon-dark');
+      var iconLight = document.getElementById('icon-light');
+      function sync() {
+        var isDark = document.documentElement.classList.contains('dark');
+        btn.setAttribute('aria-pressed', String(isDark));
+        iconDark.hidden = isDark;
+        iconLight.hidden = !isDark;
+      }
+      btn.addEventListener('click', function () {
+        var isDark = document.documentElement.classList.toggle('dark');
+        try { localStorage.setItem('qanda-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+        sync();
+      });
+      sync();
+    })();
+  </script>
 </body>
 </html>
