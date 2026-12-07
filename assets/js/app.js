@@ -1,47 +1,153 @@
-/* QandA — browser-based Q&A tool. No dependencies.
+/* QandA — browser-based Q&A tool. No dependencies, no build step.
  *
+ * Runs from file:// and from a static server.
  * Data contract: assets/schema.md (JSON Schema: assets/question-bank.schema.json).
- * Decks accept either { deck: { title, questions: [...] } } or a bare array.
+ * Decks accept either { deck: { title, description, questions: [...] } } or a bare array.
  *
- * To register a new deck for the built-in picker, add its path to DECK_FILES
- * below. Authors can also load any deck ad hoc with the file picker.
+ * Loading a deck:
+ *   1. Drag-and-drop or file picker (any .json file, works on file://).
+ *   2. Built-in deck picker (DECK_FILES below, fetched — needs http://).
+ *   3. Deep link: index.html?deck=data/sample-questions.json
+ *
+ * Progress (current question, topic filter, per-question answers) is stored
+ * per deck in localStorage under "qanda:v1:<deckKey>".
  */
 "use strict";
 
+/* Register a bundled deck for the built-in picker here. */
 const DECK_FILES = [
   { file: "data/sample-questions.json", label: "Sample deck" },
 ];
 
+const LS_PREFIX = "qanda:v1:";
+const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const KNOWN_Q_FIELDS = ["id", "topic", "prompt", "options", "answer", "rationale", "difficulty", "tags", "source"];
+const KNOWN_DECK_FIELDS = ["title", "description", "questions"];
+
 /* ------------------------------------------------------------------ state */
-let deck = null;            // { title, description, questions: [...] }
-let order = [];             // question indexes into the filtered deck
-let current = 0;            // position in `order`
+let deck = null;              // { title, description, questions }
+let deckKey = "";             // localStorage key for this deck's progress
+let order = [];               // question indexes, topic filter applied
+let current = 0;              // position within `order` (== order.length at end)
 let selectedLabel = null;
 let answered = false;
-let score = { correct: 0, attempted: 0 };
+const records = new Map();    // qid -> { status: "correct"|"wrong"|"revealed", selected, text }
 
 const $ = (id) => document.getElementById(id);
 
-/* ------------------------------------------------------------- deck utils */
-function normalizeDeck(raw, fallbackTitle) {
-  let title = fallbackTitle;
+/* ------------------------------------------------------------- validation
+ * Hand-rolled mirror of assets/question-bank.schema.json. Produces readable,
+ * per-question errors instead of failing silently.
+ */
+function describeType(v) {
+  if (v === null) return "null";
+  if (Array.isArray(v)) return "array";
+  return typeof v; // string | number | boolean | object | undefined
+}
+
+function validateDeck(raw, fallbackTitle) {
+  const errors = [];
+  let title = fallbackTitle || "Untitled deck";
   let description = "";
-  let questions;
+  let questions = null;
+
   if (Array.isArray(raw)) {
     questions = raw;
-  } else if (raw && typeof raw === "object" && raw.deck) {
-    title = raw.deck.title || title;
-    description = raw.deck.description || "";
-    questions = raw.deck.questions || [];
-  } else {
-    throw new Error("Unrecognised deck shape (expected { deck: {...} } or an array).");
-  }
-  questions.forEach((q, i) => {
-    if (!q || !q.id || !q.topic || !q.prompt || q.answer == null) {
-      throw new Error(`Question #${i} is missing id/topic/prompt/answer.`);
+  } else if (raw && typeof raw === "object" && "deck" in raw) {
+    const d = raw.deck;
+    if (!d || typeof d !== "object" || Array.isArray(d)) {
+      errors.push({ where: "deck", msg: "must be an object." });
+    } else {
+      if (d.title !== undefined) {
+        if (typeof d.title === "string" && d.title) title = d.title;
+        else errors.push({ where: "deck.title", msg: "must be a non-empty string." });
+      }
+      if (d.description !== undefined) {
+        if (typeof d.description === "string") description = d.description;
+        else errors.push({ where: "deck.description", msg: "must be a string." });
+      }
+      questions = d.questions;
+      if (questions !== undefined && !Array.isArray(questions)) {
+        errors.push({ where: "deck.questions", msg: "must be an array." });
+      }
+      const extra = Object.keys(d).filter((k) => !KNOWN_DECK_FIELDS.includes(k));
+      if (extra.length) errors.push({ where: "deck", msg: `unknown field(s): ${extra.join(", ")}.` });
     }
+  } else {
+    errors.push({ where: "file", msg: `expected a top-level array or { "deck": { … } }, got ${describeType(raw)}.` });
+  }
+
+  if (!Array.isArray(questions)) {
+    if (errors.length === 0) errors.push({ where: "deck.questions", msg: "missing (required)." });
+    questions = [];
+  } else if (questions.length === 0) {
+    errors.push({ where: "deck.questions", msg: "must contain at least 1 question." });
+  }
+
+  const seenIds = new Map();
+  questions.forEach((q, i) => {
+    const idHint = q && typeof q.id === "string" && q.id ? ` "${q.id}"` : "";
+    const at = (field) => `question #${i}${idHint}${field ? " → " + field : ""}`;
+    if (!q || typeof q !== "object" || Array.isArray(q)) {
+      errors.push({ where: at(""), msg: `expected an object, got ${describeType(q)}.` });
+      return;
+    }
+    const extra = Object.keys(q).filter((k) => !KNOWN_Q_FIELDS.includes(k));
+    if (extra.length) errors.push({ where: at(""), msg: `unknown field(s): ${extra.join(", ")}.` });
+
+    if (typeof q.id !== "string" || !q.id) {
+      errors.push({ where: at("id"), msg: "missing or not a string (required)." });
+    } else if (!ID_PATTERN.test(q.id)) {
+      errors.push({ where: at("id"), msg: `"${q.id}" must be lowercase and hyphenated (e.g. "cardiology-001").` });
+    } else if (seenIds.has(q.id)) {
+      errors.push({ where: at("id"), msg: `duplicate id — first used by question #${seenIds.get(q.id)}.` });
+    } else {
+      seenIds.set(q.id, i);
+    }
+
+    if (typeof q.topic !== "string" || !q.topic) errors.push({ where: at("topic"), msg: "missing or empty (required)." });
+    if (typeof q.prompt !== "string" || !q.prompt) errors.push({ where: at("prompt"), msg: "missing or empty (required)." });
+    if (typeof q.answer !== "string" || !q.answer) errors.push({ where: at("answer"), msg: "missing or empty (required)." });
+
+    if (q.options !== undefined) {
+      if (!Array.isArray(q.options)) {
+        errors.push({ where: at("options"), msg: "must be an array (or omitted for free-text questions)." });
+      } else {
+        const labels = new Set();
+        q.options.forEach((opt, j) => {
+          const oAt = at(`options[${j}]`);
+          if (!opt || typeof opt !== "object" || Array.isArray(opt)) {
+            errors.push({ where: oAt, msg: `expected an object, got ${describeType(opt)}.` });
+            return;
+          }
+          const oExtra = Object.keys(opt).filter((k) => k !== "label" && k !== "text");
+          if (oExtra.length) errors.push({ where: oAt, msg: `unknown field(s): ${oExtra.join(", ")}.` });
+          if (typeof opt.label !== "string" || !opt.label || opt.label.length > 8) {
+            errors.push({ where: oAt + ".label", msg: "must be a non-empty string of at most 8 characters." });
+          } else if (labels.has(opt.label)) {
+            errors.push({ where: oAt + ".label", msg: `duplicate label "${opt.label}".` });
+          } else {
+            labels.add(opt.label);
+          }
+          if (typeof opt.text !== "string" || !opt.text) errors.push({ where: oAt + ".text", msg: "missing or empty (required)." });
+        });
+        if (q.options.length > 0 && typeof q.answer === "string" && !labels.has(q.answer)) {
+          errors.push({ where: at("answer"), msg: `"${q.answer}" does not match any options[].label.` });
+        }
+      }
+    }
+
+    if (q.rationale !== undefined && typeof q.rationale !== "string") errors.push({ where: at("rationale"), msg: "must be a string." });
+    if (q.difficulty !== undefined && !["easy", "medium", "hard"].includes(q.difficulty)) {
+      errors.push({ where: at("difficulty"), msg: `must be "easy", "medium" or "hard", got ${JSON.stringify(q.difficulty)}.` });
+    }
+    if (q.tags !== undefined && (!Array.isArray(q.tags) || q.tags.some((t) => typeof t !== "string"))) {
+      errors.push({ where: at("tags"), msg: "must be an array of strings." });
+    }
+    if (q.source !== undefined && typeof q.source !== "string") errors.push({ where: at("source"), msg: "must be a string." });
   });
-  return { title, description, questions };
+
+  return { title, description, questions, errors };
 }
 
 /* ---------------------------------------------------------- rich text util
@@ -68,34 +174,113 @@ function renderRichText(text) {
   return blocks.join("");
 }
 
+/* ------------------------------------------------------ progress storage */
+function storageKey() { return LS_PREFIX + deckKey; }
+const LAST_DECK_KEY = LS_PREFIX + "last";
+
+function saveProgress() {
+  const recs = {};
+  for (const [id, r] of records) recs[id] = r;
+  try {
+    localStorage.setItem(storageKey(), JSON.stringify({
+      index: current,
+      topic: ($("topic-filter") && $("topic-filter").value) || "__all__",
+      records: recs,
+    }));
+    if (deckKey) localStorage.setItem(LAST_DECK_KEY, deckKey);
+  } catch (_) { /* storage full or blocked (private mode) — non-fatal */ }
+}
+
+function loadSaved() {
+  try { return JSON.parse(localStorage.getItem(storageKey()) || "null"); }
+  catch (_) { return null; }
+}
+
 /* ------------------------------------------------------------- quiz logic */
 function filteredIndexes() {
-  const topic = $("topic-filter").value;
+  const topic = ($("topic-filter") && $("topic-filter").value) || "__all__";
   return deck.questions
-    .map((q, i) => i)
+    .map((_, i) => i)
     .filter((i) => topic === "__all__" || deck.questions[i].topic === topic);
 }
 
-function startQuiz() {
+function computeScore() {
+  let correct = 0, attempted = 0, revealed = 0;
+  for (const qi of order) {
+    const r = records.get(deck.questions[qi].id);
+    if (!r) continue;
+    if (r.status === "revealed") revealed += 1;
+    else { attempted += 1; if (r.status === "correct") correct += 1; }
+  }
+  return { correct, attempted, revealed };
+}
+
+function buildTopicFilter(desired) {
+  const sel = $("topic-filter");
+  sel.innerHTML = "";
+  const add = (value, text) => {
+    const o = document.createElement("option");
+    o.value = value; o.textContent = text; sel.appendChild(o);
+  };
+  add("__all__", "All topics");
+  [...new Set(deck.questions.map((q) => q.topic))].sort().forEach((t) => add(t, t));
+  sel.value = desired && [...sel.options].some((o) => o.value === desired) ? desired : "__all__";
+  sel.onchange = onTopicChange;
+}
+
+function onTopicChange() {
+  const qid = current < order.length ? deck.questions[order[current]].id : null;
   order = filteredIndexes();
-  current = 0;
-  score = { correct: 0, attempted: 0 };
+  const pos = qid ? order.findIndex((qi) => deck.questions[qi].id === qid) : -1;
+  current = pos >= 0 ? pos : 0;
   $("score-panel").hidden = true;
   renderQuestion();
+  saveProgress();
+}
+
+function buildJumpList() {
+  const sel = $("jump-list");
+  sel.innerHTML = "";
+  order.forEach((qi, pos) => {
+    const q = deck.questions[qi];
+    const rec = records.get(q.id);
+    const mark = rec
+      ? (rec.status === "correct" ? " ✓" : rec.status === "wrong" ? " ✗" : " ◐")
+      : "";
+    const o = document.createElement("option");
+    o.value = String(pos);
+    const flat = q.prompt.replace(/\s+/g, " ").trim();
+    const snippet = flat.length > 60 ? flat.slice(0, 60) + "…" : flat;
+    o.textContent = `${pos + 1}. ${q.topic} — ${snippet}${mark}`;
+    sel.appendChild(o);
+  });
+  const done = document.createElement("option");
+  done.value = String(order.length);
+  done.textContent = "— Deck complete —";
+  sel.appendChild(done);
+  sel.value = String(current);
 }
 
 function renderQuestion() {
-  answered = false;
-  selectedLabel = null;
+  buildJumpList();
+  $("prev-question").disabled = current === 0;
+
   if (current >= order.length) {
     $("question-card").hidden = true;
     $("score-panel").hidden = false;
+    const s = computeScore();
     $("score-summary").textContent =
-      `You answered ${score.correct} of ${score.attempted} questions correctly.`;
+      `You answered ${s.correct} of ${s.attempted} questions correctly.` +
+      (s.revealed ? ` ${s.revealed} revealed without answering.` : "");
     return;
   }
+
   $("question-card").hidden = false;
+  $("score-panel").hidden = true;
   const q = deck.questions[order[current]];
+  const rec = records.get(q.id) || null;
+  answered = Boolean(rec);
+  selectedLabel = rec && rec.selected != null ? rec.selected : null;
 
   $("deck-title").textContent = deck.title;
   $("progress").textContent = `${current + 1} / ${order.length}`;
@@ -116,7 +301,9 @@ function renderQuestion() {
   const free = $("q-freetext");
   opts.innerHTML = "";
   const options = Array.isArray(q.options) ? q.options : [];
-  if (options.length > 0) {
+  const hasOptions = options.length > 0;
+
+  if (hasOptions) {
     opts.hidden = false;
     free.hidden = true;
     options.forEach((opt) => {
@@ -124,33 +311,66 @@ function renderQuestion() {
       btn.type = "button";
       btn.className = "option-btn";
       btn.dataset.label = opt.label;
-      btn.innerHTML = `<span class="opt-label">${opt.label}.</span><span class="opt-text"></span>`;
+      btn.innerHTML = `<span class="opt-label"></span><span class="opt-text"></span>`;
+      btn.querySelector(".opt-label").textContent = opt.label + ".";
       btn.querySelector(".opt-text").innerHTML = renderRichText(opt.text);
-      btn.addEventListener("click", () => selectOption(btn, opt.label));
+      if (rec) {
+        btn.disabled = true;
+        if (opt.label === q.answer) btn.classList.add("correct");
+        else if (opt.label === rec.selected) btn.classList.add("wrong");
+      } else {
+        btn.addEventListener("click", () => selectOption(opt.label));
+        if (opt.label === selectedLabel) btn.classList.add("selected");
+      }
       opts.appendChild(btn);
     });
   } else {
     opts.hidden = true;
     free.hidden = false;
-    $("freetext-answer").value = "";
-    $("freetext-answer").focus();
+    const inp = $("freetext-answer");
+    inp.value = rec && rec.text != null ? rec.text : "";
+    inp.disabled = answered;
+    if (!answered) inp.focus();
   }
 
-  $("check-answer").hidden = false;
-  $("check-answer").disabled = options.length > 0;
-  $("next-question").hidden = true;
-  $("q-feedback").hidden = true;
-  $("q-rationale").hidden = true;
+  const fb = $("q-feedback");
+  const rat = $("q-rationale");
+  if (rec) {
+    fb.hidden = false;
+    if (rec.status === "correct") {
+      fb.className = "q-feedback ok";
+      fb.textContent = "✓ Correct";
+    } else if (rec.status === "wrong") {
+      fb.className = "q-feedback bad";
+      fb.textContent = `✗ Not quite — answer: ${q.answer}`;
+    } else {
+      fb.className = "q-feedback revealed";
+      fb.textContent = `◐ Answer revealed: ${q.answer}`;
+    }
+    if (q.rationale) {
+      rat.hidden = false;
+      rat.innerHTML = renderRichText(q.rationale);
+    } else {
+      rat.hidden = true;
+    }
+  } else {
+    fb.hidden = true;
+    rat.hidden = true;
+  }
   const src = $("q-source");
   src.hidden = !q.source;
   src.textContent = q.source || "";
+
+  $("check-answer").hidden = answered;
+  $("check-answer").disabled = hasOptions && !selectedLabel;
+  $("reveal-answer").hidden = answered;
 }
 
-function selectOption(btn, label) {
-  if (answered) return;
+function selectOption(label) {
+  if (answered || current >= order.length) return;
   selectedLabel = label;
-  document.querySelectorAll(".option-btn").forEach((b) => b.classList.remove("selected"));
-  btn.classList.add("selected");
+  document.querySelectorAll("#q-options .option-btn").forEach((b) =>
+    b.classList.toggle("selected", b.dataset.label === label));
   $("check-answer").disabled = false;
 }
 
@@ -162,122 +382,272 @@ function isCorrect(q, givenLabel, givenText) {
 }
 
 function checkAnswer() {
-  if (answered) return;
+  if (answered || current >= order.length) return;
   const q = deck.questions[order[current]];
   const hasOptions = Array.isArray(q.options) && q.options.length > 0;
-  const givenText = hasOptions ? null : $("freetext-answer").value;
-  if (!hasOptions && !givenText.trim()) return;
+  if (hasOptions && !selectedLabel) return;
+  const text = hasOptions ? "" : $("freetext-answer").value;
+  if (!hasOptions && !text.trim()) { $("freetext-answer").focus(); return; }
 
-  answered = true;
-  score.attempted += 1;
-  const correct = isCorrect(q, selectedLabel, givenText);
-  if (correct) score.correct += 1;
-
-  const fb = $("q-feedback");
-  fb.hidden = false;
-  fb.className = "q-feedback " + (correct ? "ok" : "bad");
-  fb.textContent = correct ? "✓ Correct" : `✗ Not quite — answer: ${q.answer}`;
-
-  if (hasOptions) {
-    document.querySelectorAll(".option-btn").forEach((b) => {
-      b.disabled = true;
-      if (b.dataset.label === q.answer) b.classList.add("correct");
-      else if (b.classList.contains("selected")) b.classList.add("wrong");
-    });
-  }
-
-  const rat = $("q-rationale");
-  if (q.rationale) {
-    rat.hidden = false;
-    rat.innerHTML = renderRichText(q.rationale);
-  }
-  $("check-answer").hidden = true;
-  $("next-question").hidden = false;
+  const correct = isCorrect(q, selectedLabel, text);
+  records.set(q.id, {
+    status: correct ? "correct" : "wrong",
+    selected: hasOptions ? selectedLabel : null,
+    text: hasOptions ? "" : text,
+  });
+  renderQuestion();
+  saveProgress();
   $("next-question").focus();
+}
+
+function revealAnswer() {
+  if (answered || current >= order.length) return;
+  const q = deck.questions[order[current]];
+  records.set(q.id, { status: "revealed", selected: null, text: "" });
+  renderQuestion();
+  saveProgress();
+  $("next-question").focus();
+}
+
+function go(delta) {
+  const next = Math.min(Math.max(current + delta, 0), order.length);
+  if (next === current) return;
+  current = next;
+  renderQuestion();
+  saveProgress();
+}
+
+function restartDeck() {
+  records.clear();
+  order = filteredIndexes();
+  current = 0;
+  renderQuestion();
+  saveProgress();
+}
+
+/* ------------------------------------------------------------ deck loading */
+function loadDeckRaw(raw, key, displayName) {
+  const result = validateDeck(raw, displayName);
+  if (result.errors.length) {
+    showError(displayName, result.errors);
+    return;
+  }
+  deck = { title: result.title, description: result.description, questions: result.questions };
+  deckKey = key;
+  records.clear();
+
+  const saved = loadSaved();
+  buildTopicFilter(saved && saved.topic);
+  if (saved && saved.records && typeof saved.records === "object") {
+    for (const [id, r] of Object.entries(saved.records)) {
+      if (r && typeof r.status === "string") {
+        records.set(id, {
+          status: r.status,
+          selected: r.selected != null ? r.selected : null,
+          text: r.text != null ? r.text : "",
+        });
+      }
+    }
+  }
+  order = filteredIndexes();
+  current = saved && Number.isInteger(saved.index)
+    ? Math.min(Math.max(saved.index, 0), order.length)
+    : 0;
+
+  $("error-panel").hidden = true;
+  showQuizPanel();
+}
+
+async function fetchDeck(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`);
+  return res.json();
+}
+
+function readDeckFile(file) {
+  file.text().then((text) => {
+    let raw;
+    try {
+      raw = JSON.parse(text);
+    } catch (e) {
+      showError(file.name, [{ where: "JSON syntax", msg: e.message }]);
+      return;
+    }
+    loadDeckRaw(raw, "file:" + file.name, file.name.replace(/\.json$/i, "") || file.name);
+  }).catch((e) => showError(file.name, [{ where: "file", msg: e.message }]));
+}
+
+function showError(sourceName, errors) {
+  const panel = $("error-panel");
+  panel.innerHTML = "";
+  const h = document.createElement("p");
+  h.className = "error-heading";
+  h.textContent = `Could not load “${sourceName}” — ${errors.length} problem${errors.length === 1 ? "" : "s"}:`;
+  panel.appendChild(h);
+  const ul = document.createElement("ul");
+  errors.forEach((e) => {
+    const li = document.createElement("li");
+    li.textContent = (e.where ? e.where + ": " : "") + e.msg;
+    ul.appendChild(li);
+  });
+  if (location.protocol === "file:" && !String(sourceName).startsWith("file:")) {
+    const li = document.createElement("li");
+    li.className = "error-hint";
+    li.textContent = "Tip: on file:// browsers block fetch() of local files — serve the folder over http:// or drag-and-drop the file instead.";
+    ul.appendChild(li);
+  }
+  panel.appendChild(ul);
+  panel.hidden = false;
+  $("setup-panel").hidden = false;
+  $("quiz-panel").hidden = true;
+}
+
+async function buildDeckList() {
+  const list = $("deck-list");
+  list.innerHTML = "";
+  for (const entry of DECK_FILES) {
+    let raw = null, preview = null, err = null;
+    try {
+      raw = await fetchDeck(entry.file);
+      preview = validateDeck(raw, entry.label);
+    } catch (e) {
+      err = e;
+    }
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "deck-item";
+    row.setAttribute("role", "listitem");
+    const name = document.createElement("div");
+    name.className = "deck-name";
+    const desc = document.createElement("div");
+    desc.className = "deck-desc";
+    if (err) {
+      name.textContent = entry.file;
+      desc.textContent = "⚠ " + err.message +
+        (location.protocol === "file:" ? " (fetch is blocked on file:// — serve over http:// or drop the file)" : "");
+      row.disabled = true;
+    } else if (preview.errors.length) {
+      name.textContent = entry.file;
+      desc.textContent = `⚠ ${preview.errors.length} schema problem(s) — click for details`;
+      row.addEventListener("click", () => showError(entry.file, preview.errors));
+    } else {
+      name.textContent = `${preview.title} (${preview.questions.length} questions)`;
+      desc.textContent = preview.description || entry.file;
+      row.addEventListener("click", () => loadDeckRaw(raw, entry.file, preview.title));
+    }
+    row.append(name, desc);
+    list.appendChild(row);
+  }
 }
 
 /* --------------------------------------------------------------- UI wiring */
 function showQuizPanel() {
   $("setup-panel").hidden = true;
   $("quiz-panel").hidden = false;
-  const sel = $("topic-filter");
-  sel.innerHTML = "";
-  const allOpt = document.createElement("option");
-  allOpt.value = "__all__";
-  allOpt.textContent = "All topics";
-  sel.appendChild(allOpt);
-  [...new Set(deck.questions.map((q) => q.topic))].sort().forEach((t) => {
-    const o = document.createElement("option");
-    o.value = t;
-    o.textContent = t;
-    sel.appendChild(o);
-  });
-  sel.onchange = startQuiz;
-  startQuiz();
+  renderQuestion();
 }
 
-function loadDeck(raw, title) {
-  try {
-    deck = normalizeDeck(raw, title || "Untitled deck");
-  } catch (e) {
-    alert("Could not load deck: " + e.message);
+function onGlobalKey(ev) {
+  if ($("quiz-panel").hidden) return;
+  const tag = (ev.target.tagName || "").toLowerCase();
+  const typing = tag === "input" || tag === "textarea";
+  if (ev.key === "ArrowRight" && !typing) { go(1); return; }
+  if (ev.key === "ArrowLeft" && !typing) { go(-1); return; }
+  if (typing || tag === "select") return;
+  if (ev.key === "Enter") {
+    if (!answered && current < order.length) checkAnswer();
+    else if (current < order.length) go(1);
     return;
   }
-  showQuizPanel();
-}
-
-async function fetchDeck(entry) {
-  const res = await fetch(entry.file);
-  if (!res.ok) throw new Error(`${entry.file}: HTTP ${res.status}`);
-  return res.json();
+  if (ev.key.toLowerCase() === "r" && !answered) { revealAnswer(); return; }
+  // Select an MC option by its label (A–Z) or by number (1–9).
+  if (current < order.length && !answered) {
+    const q = deck.questions[order[current]];
+    const opts = Array.isArray(q.options) ? q.options : [];
+    if (!opts.length) return;
+    const keyUp = ev.key.toUpperCase();
+    let idx = opts.findIndex((o) => o.label.toUpperCase() === keyUp);
+    if (idx < 0 && /^[1-9]$/.test(ev.key)) idx = Number(ev.key) - 1;
+    if (idx >= 0 && idx < opts.length) selectOption(opts[idx].label);
+  }
 }
 
 async function init() {
-  const list = $("deck-list");
-  for (const entry of DECK_FILES) {
-    try {
-      const raw = await fetchDeck(entry);
-      const preview = normalizeDeck(raw, entry.label);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "deck-item";
-      btn.setAttribute("role", "listitem");
-      btn.innerHTML =
-        `<div class="deck-name"></div><div class="deck-desc"></div>`;
-      btn.querySelector(".deck-name").textContent =
-        preview.title + ` (${preview.questions.length} questions)`;
-      btn.querySelector(".deck-desc").textContent =
-        preview.description || entry.file;
-      btn.addEventListener("click", () => loadDeck(raw, preview.title));
-      list.appendChild(btn);
-    } catch (e) {
-      const row = document.createElement("div");
-      row.className = "deck-item";
-      row.innerHTML = `<div class="deck-name"></div><div class="deck-desc"></div>`;
-      row.querySelector(".deck-name").textContent = entry.file;
-      row.querySelector(".deck-desc").textContent = "⚠ " + e.message +
-        (location.protocol === "file:" ? " (serve over http:// — fetch is blocked on file://)" : "");
-      list.appendChild(row);
-    }
-  }
+  /* Drag-and-drop drop-zone (works on file:// and http://). */
+  const dz = $("dropzone");
+  dz.addEventListener("click", () => $("deck-file").click());
+  dz.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); $("deck-file").click(); }
+  });
+  let dragDepth = 0;
+  window.addEventListener("dragenter", (ev) => { ev.preventDefault(); dragDepth += 1; document.body.classList.add("dragging"); });
+  window.addEventListener("dragover", (ev) => ev.preventDefault());
+  window.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) document.body.classList.remove("dragging");
+  });
+  window.addEventListener("drop", (ev) => {
+    ev.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove("dragging");
+    const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    if (f) readDeckFile(f);
+  });
 
-  $("deck-file").addEventListener("change", async (ev) => {
-    const file = ev.target.files[0];
-    if (!file) return;
-    const raw = JSON.parse(await file.text());
-    loadDeck(raw, file.name.replace(/\.json$/i, ""));
+  $("deck-file").addEventListener("change", (ev) => {
+    const f = ev.target.files[0];
+    if (f) readDeckFile(f);
+    ev.target.value = "";
   });
 
   $("back-to-decks").addEventListener("click", () => {
     $("quiz-panel").hidden = true;
     $("setup-panel").hidden = false;
+    $("error-panel").hidden = true;
   });
+
   $("check-answer").addEventListener("click", checkAnswer);
-  $("next-question").addEventListener("click", () => { current += 1; renderQuestion(); });
-  $("restart-quiz").addEventListener("click", startQuiz);
-  $("freetext-answer").addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter") { answered ? ((current += 1), renderQuestion()) : checkAnswer(); }
+  $("reveal-answer").addEventListener("click", revealAnswer);
+  $("prev-question").addEventListener("click", () => go(-1));
+  $("next-question").addEventListener("click", () => go(1));
+  $("jump-list").addEventListener("change", (ev) => {
+    current = Number(ev.target.value);
+    renderQuestion();
+    saveProgress();
   });
+  $("restart-quiz").addEventListener("click", restartDeck);
+  $("freetext-answer").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && !ev.isComposing) {
+      if (answered) go(1); else checkAnswer();
+    }
+  });
+  document.addEventListener("keydown", onGlobalKey);
+
+  /* Deep link: ?deck=data/sample-questions.json — else resume the last deck. */
+  const deckParam = new URLSearchParams(location.search).get("deck");
+  if (deckParam) {
+    fetchDeck(deckParam)
+      .then((raw) => loadDeckRaw(raw, "url:" + deckParam, deckParam))
+      .catch((e) => {
+        buildDeckList();
+        showError(deckParam, [{ where: "fetch", msg: e.message }]);
+      });
+    return;
+  }
+  await buildDeckList();
+  let lastKey = null;
+  try { lastKey = localStorage.getItem(LAST_DECK_KEY); } catch (_) { /* ignore */ }
+  if (lastKey) {
+    const entry = DECK_FILES.find((d) => d.file === lastKey);
+    const path = entry ? entry.file : (lastKey.startsWith("url:") ? lastKey.slice(4) : null);
+    if (path) {
+      try {
+        const raw = await fetchDeck(path);
+        loadDeckRaw(raw, lastKey, entry ? entry.label : path);
+      } catch (_) { /* last deck no longer fetchable — stay on the deck list */ }
+    }
+    /* "file:" decks can't be re-fetched; re-dropping the same file resumes them. */
+  }
 }
 
 init();

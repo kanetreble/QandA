@@ -13,12 +13,20 @@
   </header>
 
   <main id="app">
+    <section id="error-panel" class="error-panel" hidden aria-live="polite"></section>
+
     <section id="setup-panel">
       <h2>Choose a deck</h2>
       <div id="deck-list" class="deck-list" role="list"></div>
       <div class="local-deck">
         <label for="deck-file">…or load a deck file from disk:</label>
         <input type="file" id="deck-file" accept=".json,application/json">
+      </div>
+      <div id="dropzone" class="dropzone" role="button" tabindex="0"
+           aria-label="Drop a .json deck file here, or click to browse">
+        <span class="dropzone-icon" aria-hidden="true">⬇</span>
+        <span>Drop a <code>.json</code> deck file here — or click to browse.<br>
+        <span class="dropzone-sub">Deep links work too: <code>?deck=data/sample-questions.json</code></span></span>
       </div>
     </section>
 
@@ -42,12 +50,19 @@
         </div>
         <div class="q-actions">
           <button id="check-answer" class="btn btn-primary" type="button">Check answer</button>
-          <button id="next-question" class="btn btn-primary" type="button" hidden>Next question →</button>
+          <button id="reveal-answer" class="btn" type="button">Reveal answer</button>
         </div>
         <div id="q-feedback" class="q-feedback" hidden></div>
         <div id="q-rationale" class="q-rationale" hidden></div>
         <div id="q-source" class="q-source" hidden></div>
       </article>
+
+      <nav class="quiz-nav" aria-label="Question navigation">
+        <button id="prev-question" class="btn" type="button">← Previous</button>
+        <select id="jump-list" class="jump-list" aria-label="Jump to question"></select>
+        <button id="next-question" class="btn btn-primary" type="button">Next →</button>
+      </nav>
+      <p class="keyhint">Keyboard: <kbd>←</kbd>/<kbd>→</kbd> navigate · <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>9</kbd> pick option · <kbd>Enter</kbd> check/next · <kbd>R</kbd> reveal</p>
 
       <div id="score-panel" class="score-panel" hidden>
         <h2>Deck complete</h2>
