@@ -17,6 +17,7 @@
 /* Register a bundled deck for the built-in picker here. */
 const DECK_FILES = [
   { file: "data/sample-questions.json", label: "Sample deck" },
+  { file: "data/broken-deck.json", label: "Broken deck (error-panel demo)" },
 ];
 
 const LS_PREFIX = "qanda:v1:";

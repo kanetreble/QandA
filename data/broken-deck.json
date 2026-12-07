@@ -1,0 +1,25 @@
+{
+  "deck": {
+    "title": "Broken deck (test fixture)",
+    "questions": [
+      {
+        "id": "good-one",
+        "topic": "Cardiology",
+        "prompt": "This one is fine.",
+        "answer": "A",
+        "options": [
+          { "label": "A", "text": "Fine" },
+          { "label": "B", "text": "Also fine" }
+        ]
+      },
+      {
+        "id": "Bad_Id",
+        "topic": "",
+        "prompt": "Missing an answer field.",
+        "answer": 42,
+        "difficulty": "extreme",
+        "bogus_field": true
+      }
+    ]
+  }
+}
