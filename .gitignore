@@ -1,0 +1,17 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# Local tooling
+.vscode/
+.idea/
+*.log
+node_modules/
+
+# Python (validation scripts etc.)
+__pycache__/
+*.pyc
+.venv/

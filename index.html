@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QandA — Clinical Question Tool</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>QandA</h1>
+    <p class="tagline">Browser-based clinical question practice</p>
+  </header>
+
+  <main id="app">
+    <section id="setup-panel">
+      <h2>Choose a deck</h2>
+      <div id="deck-list" class="deck-list" role="list"></div>
+      <div class="local-deck">
+        <label for="deck-file">…or load a deck file from disk:</label>
+        <input type="file" id="deck-file" accept=".json,application/json">
+      </div>
+    </section>
+
+    <section id="quiz-panel" hidden>
+      <div class="quiz-toolbar">
+        <button id="back-to-decks" class="btn btn-ghost" type="button">← Decks</button>
+        <span id="deck-title" class="deck-title"></span>
+        <select id="topic-filter" aria-label="Filter by topic"></select>
+        <span id="progress" class="progress"></span>
+      </div>
+
+      <article id="question-card" class="question-card">
+        <div class="q-meta">
+          <span id="q-topic" class="badge"></span>
+          <span id="q-difficulty" class="badge badge-difficulty" hidden></span>
+        </div>
+        <div id="q-prompt" class="q-prompt"></div>
+        <div id="q-options" class="q-options"></div>
+        <div id="q-freetext" class="q-freetext" hidden>
+          <input type="text" id="freetext-answer" placeholder="Type your answer…" autocomplete="off">
+        </div>
+        <div class="q-actions">
+          <button id="check-answer" class="btn btn-primary" type="button">Check answer</button>
+          <button id="next-question" class="btn btn-primary" type="button" hidden>Next question →</button>
+        </div>
+        <div id="q-feedback" class="q-feedback" hidden></div>
+        <div id="q-rationale" class="q-rationale" hidden></div>
+        <div id="q-source" class="q-source" hidden></div>
+      </article>
+
+      <div id="score-panel" class="score-panel" hidden>
+        <h2>Deck complete</h2>
+        <p id="score-summary"></p>
+        <button id="restart-quiz" class="btn btn-primary" type="button">Restart deck</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Data contract: <a href="assets/schema.md">assets/schema.md</a> · Sample deck: <code>data/sample-questions.json</code></p>
+  </footer>
+
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

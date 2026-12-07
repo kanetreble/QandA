@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/kanetreble/QandA/assets/question-bank.schema.json",
+  "title": "QandA deck",
+  "description": "A question bank deck. Either a wrapped object { deck: { title, questions: [...] } } or a bare array of question items.",
+  "oneOf": [
+    { "$ref": "#/$defs/wrappedDeck" },
+    { "$ref": "#/$defs/bareArray" }
+  ],
+  "$defs": {
+    "wrappedDeck": {
+      "type": "object",
+      "required": ["deck"],
+      "additionalProperties": false,
+      "properties": {
+        "deck": {
+          "type": "object",
+          "required": ["questions"],
+          "properties": {
+            "title": { "type": "string", "minLength": 1 },
+            "description": { "type": "string" },
+            "questions": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/question" }
+            }
+          }
+        }
+      }
+    },
+    "bareArray": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/question" }
+    },
+    "question": {
+      "type": "object",
+      "required": ["id", "topic", "prompt", "answer"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Unique within the deck. Convention: <topic-slug>-<n>."
+        },
+        "topic": { "type": "string", "minLength": 1 },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Question text; markdown and inline HTML allowed."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "text"],
+            "additionalProperties": false,
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "maxLength": 8 },
+              "text": { "type": "string", "minLength": 1 }
+            }
+          },
+          "description": "Present for multiple-choice questions; omit or [] for free-text."
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "An options[].label for MC questions, or expected free-text answer."
+        },
+        "rationale": {
+          "type": "string",
+          "description": "Rich-text explanation; may be multi-paragraph (\\n\\n)."
+        },
+        "difficulty": { "enum": ["easy", "medium", "hard"] },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "source": { "type": "string" }
+      }
+    }
+  }
+}
