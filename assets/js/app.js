@@ -264,9 +264,11 @@ function resetChecked() {
  * the space instead of leaving the box empty. Below 1024px the page stacks
  * and scrolls normally, so zoom is cleared. */
 const FIT_MIN = 0.6;      /* scale-down floor: below this the pane scrolls */
-const FIT_MAX = 3.0;      /* sanity cap — only short content (e.g. a slide
-                           * with a few lines) ever reaches it; the text
-                           * must fill the box, not sit small inside it */
+const FIT_MAX = 1.8;      /* scale-up cap — text grows to ~1.8x at most.
+                           * Higher caps made short questions comically
+                           * big AND overflowed the pane (inner taller
+                           * than the viewport -> pane scrollbar). 1.8x
+                           * keeps the box <= pane at any window height. */
 const FIT_FILL = 0.8;     /* scale-up target: content fills ~80% of the pane */
 const BOX_FILL_MIN = 0.7; /* the 70-90% rule: minimum box height */
 const BOX_FILL_MAX = 0.9; /* ...and the cap — a box never fills the pane */

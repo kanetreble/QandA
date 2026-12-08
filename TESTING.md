@@ -115,9 +115,9 @@ whether reload opens fresh (checked, default) or resumes progress (unchecked).
 - **The 70–90% rule** (≥1024px): the primary box (question card / slide)
   measures **exactly ≥70% of the pane** and is **vertically centred** (equal
   top/bottom gaps); content is **top-aligned inside** the box. Text scales
-  up (target ~80% fill; 3× sanity cap — text fills the box, never sits
-  small inside a big empty one) or down (floor 0.6×). Answered groups keep
-  natural heights and centre as a group. Below 1024px: no inline box
+  up (target ~80% fill; cap 1.8× — text grows but the box stays <= the
+  pane, so no pane scrollbar at any window height) or down (floor 0.6×).
+  Answered groups keep natural heights and centre as a group. Below 1024px: no inline box
   heights, page stacks and scrolls.
 - **Adaptive options**: short options (≤48 chars, stem ≥2× longer) stack
   below the prompt in a two-column grid (`.opts-stacked` on the card);
@@ -139,6 +139,12 @@ whether reload opens fresh (checked, default) or resumes progress (unchecked).
   changes and check/reveal results; panes have labelled headings.
 - Contrast: success/warning/error callout colours come from the token palette
   (`on-success-container` etc.) and pass AA in both themes.
+**Verified 2026-12-08 (1.8x cap pass):** stress Q2 caps at zoom 1.8 — heading
+39px (was 54px under the 3x cap) — and no pane/card/page scrollbar at
+1600x900, 1280x720 and 1366x650 windows; slide-001 and Q1 fit too; card
+stays 70% and centred. Visual pass: text comfortable, not comically
+oversized, no scrollbar. Smoke green; probe green at 1920/768/360.
+
 **Verified 2026-12-08 (70–90% rule pass):** slide-001/002 and unanswered Q1
 measure exactly **70% box height, vertically centred** (141px top = 141px
 bottom at 1600×900), content top-aligned inside, no pane scroll; answered Q1
