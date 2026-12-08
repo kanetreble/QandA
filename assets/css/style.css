@@ -201,6 +201,21 @@ body.dragging::after {
 .exam-helper strong { color: var(--ink); }
 
 .exam-choices { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+
+/* Stacked options: when the options are short one-liners, the side-by-side
+   grid would leave the options column mostly empty — app.js adds
+   .opts-stacked and the options move BELOW the prompt into a two-column
+   grid instead. Long options keep the side-by-side layout. */
+.exam-card.opts-stacked .exam-grid { grid-template-columns: 1fr; }
+.exam-card.opts-stacked .exam-stem { margin-bottom: 20px; }
+@container (min-width: 640px) {
+  .exam-card.opts-stacked #q-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+}
 .mcq-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 .q-options { display: grid; gap: 12px; }
@@ -323,7 +338,7 @@ body.dragging::after {
 .dark .answer-badge[data-status="wrong"] { color: #690005; }
 .dark .answer-badge[data-status="revealed"] { color: #5A3200; }
 
-.callout-rationale { font-size: 1rem; line-height: 1.7; }
+.callout-rationale { font-size: 1.05rem; line-height: 1.7; }  /* bigger text, less dead space */
 
 #q-rationale p { margin: 0 0 1em; }
 #q-rationale p:last-child { margin-bottom: 0; }
@@ -387,7 +402,7 @@ body.dragging::after {
   background: var(--bad-container); color: var(--bad-ink); flex: 0 0 auto;
 }
 .opt-badge .material-symbols-outlined { font-size: 14px; }
-.distractor-note { color: var(--muted); font-size: 1rem; line-height: 1.55; }  /* consistent body size */
+.distractor-note { color: var(--muted); font-size: 1.05rem; line-height: 1.55; }  /* consistent with .callout-rationale */
 .distractor-note p { margin: 0.35em 0 0; }
 
 /* ------------------------------------------------------------ slide cards

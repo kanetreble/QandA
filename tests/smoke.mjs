@@ -138,19 +138,22 @@ for (const needle of [
   "min-width: 1024px",
   "overflow-y: auto",                 // fit-floor safety net
   "overscroll-behavior",
-  "min-height: 100%",                 // dynamic box sizing: boxes fill the pane
-  "#question-card {",                 // ...question card stretches into free space
   "#capsule-bar",                     // single capsule bar (now at the bottom)
 ]) {
   if (shell.includes(needle)) ok("shell.css contains: " + needle);
   else bad("shell.css missing: " + needle);
 }
-for (const needle of ["fitPanes", "FIT_MIN", 'ev.key === "`"', "function resetQuestion", "function renderSlide", "function currentIsSlide"]) {
+for (const needle of ["fitPanes", "FIT_MIN", "FIT_MAX", "FIT_FILL", "opts-stacked", 'ev.key === "`"', "function resetQuestion", "function renderSlide", "function currentIsSlide"]) {
   if (app.includes(needle)) ok("app.js contains: " + needle);
   else bad("app.js missing: " + needle);
 }
 if (app.includes("next-inline")) bad("app.js still references next-inline");
 else ok("app.js free of next-inline");
+const css = read("assets/css/style.css");
+for (const needle of [".opts-stacked #q-options", "grid-template-columns: 1fr 1fr"]) {
+  if (css.includes(needle)) ok("style.css contains: " + needle);
+  else bad("style.css missing: " + needle);
+}
 
 // ------------------------------------------------------- 6. offline assets
 console.log("offline assets");

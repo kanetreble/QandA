@@ -258,11 +258,14 @@ function resetChecked() {
 /* ------------------------------------------------- fit-to-page (no scroll)
  * At >=1024px the shell is viewport-locked, so long prompts/rationales would
  * otherwise scroll inside their pane. After every render, each visible pane's
- * .pane-inner is zoomed down (bounded by FIT_MIN) until it fits the pane —
- * text and cards shrink proportionally, everything stays on one page. Below
- * the floor the pane falls back to internal scrolling. Below 1024px the page
- * stacks and scrolls normally, so zoom is cleared. */
-const FIT_MIN = 0.6;
+ * .pane-inner is scaled to make better use of the screen: zoomed DOWN
+ * (bounded by FIT_MIN) until it fits, or zoomed UP (bounded by FIT_MAX)
+ * when short content would only partly fill the pane — text grows to fill
+ * the space instead of leaving the box empty. Below 1024px the page stacks
+ * and scrolls normally, so zoom is cleared. */
+const FIT_MIN = 0.6;   /* scale-down floor: below this the pane scrolls */
+const FIT_MAX = 1.35;  /* scale-up cap: text never grows past this */
+const FIT_FILL = 0.78; /* scale-up target: content fills ~78% of the pane */
 
 function fitPane(pane) {
   if (!pane || pane.hidden) return;
@@ -272,12 +275,20 @@ function fitPane(pane) {
   if (!window.matchMedia("(min-width: 1024px)").matches) return;
   if (inner.getBoundingClientRect().width === 0) return; /* display:none pane */
   const avail = pane.clientHeight;
-  if (avail <= 0) return;
+  const need0 = inner.getBoundingClientRect().height;
+  if (avail <= 0 || need0 <= 0) return;
   let z = 1;
-  for (let i = 0; i < 4; i++) {
-    const need = inner.getBoundingClientRect().height;
-    if (need <= avail + 0.5) break;
-    z = Math.max(FIT_MIN, z * (avail / need) * 0.99);
+  if (need0 > avail) {
+    /* too tall — shrink (iteratively: rounding can leave a sliver over) */
+    for (let i = 0; i < 4; i++) {
+      const need = inner.getBoundingClientRect().height;
+      if (need <= avail + 0.5) break;
+      z = Math.max(FIT_MIN, z * (avail / need) * 0.99);
+      inner.style.zoom = z.toFixed(3);
+    }
+  } else if (need0 < avail * FIT_FILL) {
+    /* too short — scale the text UP so the box fills the screen */
+    z = Math.min(FIT_MAX, (avail * FIT_FILL) / need0);
     inner.style.zoom = z.toFixed(3);
   }
 }
@@ -552,6 +563,19 @@ function renderQuestion() {
     inp.value = rec && rec.text != null ? rec.text : "";
     inp.disabled = answered;
     if (!answered) inp.focus();
+  }
+
+  /* Short one-line options beside a long stem leave the options column
+     mostly empty — stack instead: prompt on top, options in a two-column
+     grid below (CSS .opts-stacked). Longer options keep side-by-side. */
+  if (hasOptions) {
+    const optLens = options.map((o) => flattenText(o.text).length);
+    const maxOptLen = Math.max(...optLens);
+    const stemLen = flattenText(q.prompt).length;
+    $("question-card").classList.toggle(
+      "opts-stacked", maxOptLen <= 48 && stemLen >= maxOptLen * 2);
+  } else {
+    $("question-card").classList.remove("opts-stacked");
   }
 
   const fb = $("q-feedback");

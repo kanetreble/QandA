@@ -112,9 +112,13 @@ whether reload opens fresh (checked, default) or resumes progress (unchecked).
   ~equal width; the page never scrolls — each pane's content is dynamically
   scaled to fit (floor 0.6; below that a pane scrolls internally at ~70ch
   measure).
-- **Boxes fill the screen** (≥1024px): the question card stretches into the
-  free space (content vertically centred) and the distractor cards grow to
-  fill the right pane — no dead space under short content.
+- **Boxes fill the screen** (≥1024px): boxes take their content's natural
+  height (never stretched empty); the text scales **up** (cap 1.35×, target
+  ~78% pane fill) or **down** (floor 0.6×) to fit. The answer pane should
+  measure ≥70% fill in the answered state; the question pane ~90%+.
+- **Adaptive options**: short options (≤48 chars, stem ≥2× longer) stack
+  below the prompt in a two-column grid (`.opts-stacked` on the card);
+  longer options stay side-by-side.
 - <1024px: the columns stack and the page scrolls normally.
 - No horizontal overflow at 360px.
 - **One capsule per page**: exactly one visible metadata capsule, centred at
@@ -132,6 +136,13 @@ whether reload opens fresh (checked, default) or resumes progress (unchecked).
   changes and check/reveal results; panes have labelled headings.
 - Contrast: success/warning/error callout colours come from the token palette
   (`on-success-container` etc.) and pass AA in both themes.
+**Verified 2026-12-08 (scale-up + stacked-options pass):** neuro Q5 (short
+options) stacks into a 2×2 grid below the prompt with zoom 1.35; endocrine
+Q2 (50-char options) stays side-by-side; answered state: question pane 94%
+fill at zoom 1, answer pane 70% fill at zoom 1.35 (the floor), distractor
+cards natural height (163px), no page scroll; CDP probe green at 1920/768/360,
+no console errors.
+
 **Verified 2026-12-08 (capsule + slides pass):** single centred capsule in
 every state (checked at 1600×900 — exactly one visible); Slides demo deck —
 text slide single column, picture slide two columns (content | picture) at

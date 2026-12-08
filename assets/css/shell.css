@@ -49,53 +49,16 @@ body {
 }
 
 /* ------------------------------------------------------------------ */
-/* DYNAMIC BOX SIZING — boxes stretch to fill the screen so panes are
- * never left half-empty. The inner column fills the pane, the quiz panel
- * absorbs the free space, and the question card / distractor cards grow
- * into it (content vertically centred). fitPanes() still zooms down when
- * the stretched content overflows the viewport. Below 1024px the panes
- * are auto-height, so all of this is inert. */
+/* BOX SIZING — boxes take their CONTENT's natural height (never stretch
+ * into empty space); fitPanes() scales the text up (FIT_MAX) or down
+ * (FIT_MIN) so a box fills ~78% of its pane instead of sitting half
+ * empty. The quiz panel stays a flex column purely for spacing.
+ * Below 1024px the page stacks and scrolls normally. */
 /* ------------------------------------------------------------------ */
-@media (min-width: 1024px) {
-  #question-pane .pane-inner,
-  #answer-pane .pane-inner {
-    min-height: 100%;
-  }
-
-  #quiz-panel {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-
-  #question-card {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;   /* centre prompt+options in the tall card */
-  }
-
-  #answer-callout {
-    flex: 0 0 auto;            /* natural height, directly below the question */
-  }
-
-  #distractor-block {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .distractor-list {
-    flex: 1 1 auto;
-  }
-
-  .distractor-card {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;   /* centre each card's content */
-  }
+#quiz-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
 #study-grid {

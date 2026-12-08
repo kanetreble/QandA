@@ -22,12 +22,17 @@ design):
   its own explanation) fill the right pane. Free-text answers and unanswered
   questions stay single column.
 - **Everything fits on one page — and fills it.** At ≥1024px the shell is
-  viewport-locked: boxes **stretch to fill the screen** (the question card
-  and distractor cards grow into the free space, content vertically
-  centred) and content is dynamically scaled down (bounded at 60%) when it
-  overflows, so prompts, options, rationales and distractor cards display
-  without scrolling. Only when content hits that floor does a pane scroll
+  viewport-locked and boxes take their **content's natural height** (never
+  stretched into emptiness), while the text is dynamically scaled to fill
+  the screen: **up** (capped at 1.35×) when short content would only
+  partly fill the pane, **down** (floored at 0.6×) when it overflows — so
+  prompts, options, rationales and distractor cards display without
+  scrolling. Only when content hits that floor does a pane scroll
   internally. Below 1024px the columns stack and the page scrolls normally.
+- **Adaptive option layout.** Short one-line options beside a long stem
+  would leave the options column mostly empty, so they move **below the
+  prompt in a two-column grid** instead; longer options keep the
+  side-by-side layout. The choice is automatic (per question).
 - **One metadata capsule, centred at the bottom of the page** — a topic
   badge plus the position (`Q n / N`, or `Slide n / N` on slides). A single
   capsule per page in every state; the old per-pane duplicate is gone.
