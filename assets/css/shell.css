@@ -91,7 +91,10 @@ body {
   }
 }
 
-/* Inner column: centred reading measure with page gutters. */
+/* Inner column: centred reading measure with page gutters.
+ * container-type makes .pane-inner the query container for the @container
+ * rules in style.css (exam-card prompt|options split at >=640px, review
+ * grid at >=700px, next-card row at >=560px). */
 .pane-inner {
   width: 100%;
   max-width: 64rem;
@@ -100,6 +103,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 24px; /* gutter-lg */
+  container-type: inline-size;
 }
 
 @media (min-width: 1024px) {
