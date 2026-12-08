@@ -4,7 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QandA — Clinical Question Practice</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <!-- Tailwind Play CDN, vendored locally (assets/vendor/tailwind.js) so the
+       app works offline / from file:// with no network. Served with
+       plugins=forms,container-queries baked in. -->
+  <script src="assets/vendor/tailwind.js"></script>
   <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
 globalThis.tailwind = globalThis.tailwind || {};
 globalThis.tailwind.config = {
@@ -157,8 +160,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       } catch (e) { /* file:// or private mode — stay light */ }
     })();
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&amp;family=PT+Mono:wght@400;700&amp;family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <!-- Google Fonts (Archivo / PT Sans / PT Mono / Material Symbols), vendored
+       locally: assets/fonts/fonts.css + the woff2 files in assets/fonts/. -->
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
   <link rel="stylesheet" href="assets/css/shell.css">
   <link rel="stylesheet" href="assets/css/style.css">
   <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
@@ -388,6 +392,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     })();
   </script>
 
+  <!-- Embedded copy of the bundled decks (file:// fallback; see
+       tests/make_bundled.mjs). Loaded before app.js. -->
+  <script src="assets/js/bundled-decks.js"></script>
   <script src="assets/js/app.js"></script>
 </body>
 </html>

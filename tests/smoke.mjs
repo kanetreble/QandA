@@ -6,6 +6,7 @@
 //   3. the bundled decks parse and satisfy the data contract (assets/schema.md)
 //   4. the broken deck actually produces validation errors
 //   5. shell.css keeps the two-column side-by-side geometry (>=1024px)
+//   6. vendored offline assets exist and bundled-decks.js matches data/*.json
 // Exits non-zero on the first failure group.
 
 import { readFileSync } from "node:fs";
@@ -30,6 +31,9 @@ for (const needle of [
   'id="answer-pane"',
   "localStorage.getItem('qanda-theme')",
   'id="tailwind-config"',
+  'assets/vendor/tailwind.js',
+  'assets/fonts/fonts.css',
+  'assets/js/bundled-decks.js',
 ]) {
   if (html.includes(needle)) ok(needle);
   else bad("index.html missing: " + needle);
@@ -43,6 +47,16 @@ if (/Answer &amp; Rationale — MedPrep/.test(html) || /4AT/.test(html)) {
 // ------------------------------------------------------- 2. app.js DOM ids
 console.log("app.js ↔ index.html ids");
 const app = read("assets/js/app.js");
+// syntax check first — a broken app.js silently empties the deck list
+{
+  const { execFileSync } = await import("node:child_process");
+  try {
+    execFileSync(process.execPath, ["--check", join(root, "assets/js/app.js")], { stdio: "pipe" });
+    ok("app.js parses (node --check)");
+  } catch (e) {
+    bad("app.js syntax error: " + String(e.stderr || e.message).split("\n").slice(0, 3).join(" "));
+  }
+}
 const ids = new Set();
 for (const m of app.matchAll(/\$\("([a-z0-9-]+)"\)/gi)) ids.add(m[1]);
 for (const m of app.matchAll(/getElementById\("([a-z0-9-]+)"\)/gi)) ids.add(m[1]);
@@ -103,6 +117,25 @@ const shell = read("assets/css/shell.css");
 for (const needle of ["grid-template-columns: 1fr 1fr", "min-width: 1024px", "overflow-y: auto", "overscroll-behavior"]) {
   if (shell.includes(needle)) ok("shell.css contains: " + needle);
   else bad("shell.css missing: " + needle);
+}
+
+// ------------------------------------------------------- 6. offline assets
+console.log("offline assets");
+for (const f of ["assets/vendor/tailwind.js", "assets/fonts/fonts.css"]) {
+  try { read(f); ok(f + " present"); } catch { bad(f + " missing"); }
+}
+{
+  const src = read("assets/js/bundled-decks.js");
+  const bundle = new Function(src + "\nreturn globalThis.BUNDLED_DECKS;")();
+  for (const f of ["sample-questions.json", "stress-deck.json", "broken-deck.json"]) {
+    const key = "data/" + f;
+    if (!(key in bundle)) { bad(`bundled-decks.js missing ${key}`); continue; }
+    const live = JSON.parse(read(key));
+    if (JSON.stringify(bundle[key]) !== JSON.stringify(live)) {
+      bad(`bundled-decks.js drifted from ${key} — run: node tests/make_bundled.mjs`);
+    }
+  }
+  ok("bundled-decks.js matches data/*.json");
 }
 
 console.log(failures ? `\n${failures} failure(s)` : "\nAll smoke checks passed.");

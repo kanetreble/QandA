@@ -20,6 +20,9 @@ Checks, without a browser:
 4. `data/broken-deck.json` actually produces validation errors (the error-panel
    path is exercised, not just shipped).
 5. `shell.css` still contains the two-column geometry (side-by-side grid at ≥1024px).
+6. Offline assets exist (`assets/vendor/tailwind.js`, `assets/fonts/fonts.css`)
+   and `assets/js/bundled-decks.js` has not drifted from `data/*.json`
+   (`node tests/make_bundled.mjs` regenerates it).
 
 Exit code 0 = pass.
 
@@ -56,8 +59,10 @@ flag, next-question card all render.
 
 ## Manual browser pass
 
-Serve the folder (fetch is blocked on `file://`, so bundled-deck buttons need
-http; drop-zone and file-picker work everywhere):
+Serve the folder for the manual pass. (On `file://` the bundled decks load
+from the embedded `assets/js/bundled-decks.js` snapshot instead — regenerate
+it with `node tests/make_bundled.mjs` after editing `data/*.json`; the
+drop-zone and file-picker work in both modes.)
 
 ```sh
 python -m http.server 8123
@@ -78,7 +83,7 @@ Run through this script in **Chrome and Edge** at **360px, 768px and
 | 7 | Toggle dark mode, reload | Dark persists (`localStorage['qanda-theme']`); icons/aria-pressed flip |
 | 8 | Reload mid-deck | Deck + per-question progress resume from `localStorage` |
 | 9 | Load "Broken deck" | Error panel lists the schema problems; deck picker stays visible |
-| 10 | Open `index.html` directly from the filesystem (`file://`) | Bundled-deck rows show the "serve over http" hint (disabled); drag-and-drop and file-picker still load decks; dark mode still persists |
+| 10 | Open `index.html` directly from the filesystem (`file://`), ideally with the network off | Bundled decks load from the embedded snapshot; fonts/icons/Tailwind all render offline; drag-and-drop and file-picker still load decks; dark mode still persists |
 | 11 | Drag `data/sample-questions.json` onto the page | Drop overlay appears; deck loads |
 
 ### Geometry invariants (check at every width)

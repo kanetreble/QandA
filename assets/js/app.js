@@ -623,9 +623,16 @@ function loadDeckRaw(raw, key, displayName) {
 }
 
 async function fetchDeck(path) {
-  const res = await fetch(path);
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`);
-  return res.json();
+  try {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`);
+    return await res.json();
+  } catch (e) {
+    /* file:// blocks fetch — fall back to the embedded copy of bundled decks. */
+    const embedded = globalThis.BUNDLED_DECKS && globalThis.BUNDLED_DECKS[path];
+    if (embedded !== undefined) return embedded;
+    throw e;
+  }
 }
 
 function readDeckFile(file) {
