@@ -54,7 +54,8 @@
 [hidden] { display: none !important; }
 
 /* ------------------------------------------------------- metadata capsule
- * The "topic · Q n / N" pill centred above each panel (exam design).
+ * The "topic · position" pill, centred at the top of the page above the
+ * study grid (exam design). One capsule per page, in every state.
  */
 .meta-capsule {
   align-self: center;
@@ -104,7 +105,7 @@
 }
 .setup-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem; }
 .setup-sub a { color: var(--accent); text-decoration: underline; }
-.setup-sub code, .q-prompt code, .callout-rationale code, .exam-helper code {
+.setup-sub code, .q-prompt code, .callout-rationale code, .exam-helper code, .slide-content code {
   font-family: "PT Mono", ui-monospace, monospace;
   font-size: 0.85em;
   background: var(--surface); border-radius: 4px; padding: 0.05rem 0.3rem;
@@ -360,15 +361,15 @@ body.dragging::after {
   font-size: 1rem; color: var(--ink); margin: 1.1em 0 0.4em;
 }
 .rt-h:first-child { margin-top: 0; }
-.q-prompt table, #q-rationale table {
+.q-prompt table, #q-rationale table, .slide-content table {
   border-collapse: collapse; margin: 0.75rem 0; width: 100%;
   font-family: "PT Sans", sans-serif; font-weight: 400; font-size: 0.92rem;
 }
-.q-prompt th, .q-prompt td, #q-rationale th, #q-rationale td {
+.q-prompt th, .q-prompt td, #q-rationale th, #q-rationale td, .slide-content th, .slide-content td {
   border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left;
 }
-.q-prompt th, #q-rationale th { background: var(--surface); font-weight: 600; }
-.q-prompt img, #q-rationale img {
+.q-prompt th, #q-rationale th, .slide-content th { background: var(--surface); font-weight: 600; }
+.q-prompt img, #q-rationale img, .slide-content img {
   max-width: 100%; height: auto; border-radius: 8px; margin: 0.5rem 0;
   border: 1px solid var(--border);
 }
@@ -434,4 +435,46 @@ body.dragging::after {
 .next-btn {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 10px 22px; flex: 0 0 auto;
+}
+
+/* ------------------------------------------------------------ slide cards
+ * "Slide" pages: written content, no question. No picture → single column;
+ * with a picture → two-column split (content | picture) once the card is
+ * >=640px wide (container query scoped to the card itself). fitPanes()
+ * scales the whole card to maximise screen use, like the question pages.
+ */
+.slide-card {
+  background: var(--card-alt);
+  border: 1px solid var(--border); border-radius: 16px;
+  padding: 24px;
+  container-type: inline-size;   /* scopes the picture-split query to the card */
+}
+.slide-grid {
+  display: grid; grid-template-columns: 1fr;
+  gap: 24px; align-items: start;
+}
+@container (min-width: 640px) {
+  .slide-card.has-image .slide-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+.slide-body { min-width: 0; }
+.slide-title {
+  font-family: "Archivo", sans-serif; font-weight: 700;
+  font-size: 1.5rem; line-height: 1.3; letter-spacing: -0.2px;
+  color: var(--ink);
+  padding-bottom: 14px; margin: 0 0 16px;
+  border-bottom: 2px solid var(--accent);
+}
+.slide-content { font-size: 1.02rem; line-height: 1.65; color: var(--ink); }
+.slide-content p { margin: 0 0 0.7em; }
+.slide-content p:last-child { margin-bottom: 0; }
+.slide-content ul { margin: 0 0 0.7em; padding-left: 1.4em; }
+.slide-content li { margin: 0.25em 0; }
+.slide-content strong { font-weight: 700; }
+.slide-figure { margin: 0; min-width: 0; display: flex; justify-content: center; }
+.slide-figure img {
+  max-width: 100%; height: auto;
+  border-radius: 12px; border: 1px solid var(--border);
 }

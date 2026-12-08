@@ -35,7 +35,11 @@ when bare, the filename is used instead.
 | Field       | Type                | Required | Description |
 |-------------|---------------------|----------|-------------|
 | `id`        | string              | yes      | Unique within the deck. Convention: `<topic-slug>-<n>`, e.g. `cardiology-001`. Never reuse an id, even after editing. |
-| `topic`     | string              | yes      | Category shown as a filter/badge, e.g. `"Cardiology"`, `"Pharmacology"`. Use consistent casing. |
+| `topic`     | string              | yes      | Category shown in the capsule, e.g. `"Cardiology"`, `"Pharmacology"`. Use consistent casing. Optional on slides. |
+| `type`      | string              | no       | `"slide"` turns the item into a written-content **slide** (see below). Omit for a normal question. |
+| `title`     | string              | no       | Slide heading (slides only). |
+| `content`   | string              | slide    | Slide body — rich text, same rules as `prompt`. Required for slides. |
+| `image`     | string              | no       | Slide picture (file path or data URI). Present → the slide card splits into two columns; absent → single column. |
 | `prompt`    | string              | yes      | The question text. May contain **markdown** (bold, italic, lists, line breaks via `\n`) and inline HTML (`<em>`, `<strong>`, `<br>`). |
 | `options`   | array of objects    | no       | Present for multiple-choice questions. Omit (or `[]`) for free-text questions. |
 | `options[].label`   | string    | yes*     | Unique option identifier, e.g. `"A"`, `"B"`, … or `"opt1"`. This is what `answer` references. |
@@ -78,6 +82,35 @@ when bare, the filename is used instead.
 }
 ```
 
+## Slide items
+
+A deck item with `"type": "slide"` is a **slide**: a written-content page with
+no question, options or answer. Slides share the deck, the navigation
+(`←`/`→`, `Enter`), the capsule and the fit-to-page scaling with questions —
+and can be mixed freely with them in one deck.
+
+Layout rule: **with an `image` the slide card splits into two columns**
+(content left, picture right, once the card is ≥640px wide — it stacks below
+that); **without one it stays single column**, like the question pages.
+
+`prompt`, `options`, `answer` and `rationale` are not used on slides (a
+validation error if present). `topic`, `title`, `image` and `source` are
+optional; `content` is required.
+
+### Example slide
+
+```json
+{
+  "id": "study-skills-002",
+  "type": "slide",
+  "topic": "Study skills",
+  "title": "Spaced repetition",
+  "image": "assets/img/forgetting-curve.svg",
+  "content": "Review material at *increasing intervals*.\n\nEach successful recall flattens the forgetting curve.",
+  "source": "Cepeda et al. 2006"
+}
+```
+
 ## Adding a new deck file
 
 1. Create `data/<deck-slug>.json` (lowercase, hyphenated filename, e.g.
@@ -85,8 +118,7 @@ when bare, the filename is used instead.
 2. Use the **wrapped** shape (`{ "deck": { "title": ..., "questions": [...] } }`).
 3. Validate against `question-bank.schema.json` (any JSON Schema linter, or
    `python -m json.tool <deck>.json` for a syntax check).
-4. Give every question a unique `id` and a `topic` consistent with existing decks
-   so the topic filter stays useful.
+4. Give every item a unique `id` and a `topic` consistent with existing decks.
 5. Open `index.html` (served over http) and load your deck with the file picker —
    or register it permanently by adding a line to `DECK_FILES` in
    `assets/js/app.js`.

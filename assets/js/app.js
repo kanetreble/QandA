@@ -18,12 +18,13 @@
 const DECK_FILES = [
   { file: "data/sample-questions.json", label: "Sample deck" },
   { file: "data/stress-deck.json", label: "Stress deck (long/short/table/image)" },
+  { file: "data/slides-demo.json", label: "Slides demo (text + picture slides)" },
   { file: "data/broken-deck.json", label: "Broken deck (error-panel demo)" },
 ];
 
 const LS_PREFIX = "qanda:v1:";
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const KNOWN_Q_FIELDS = ["id", "topic", "prompt", "options", "answer", "rationale", "difficulty", "tags", "source"];
+const KNOWN_Q_FIELDS = ["id", "topic", "type", "title", "content", "image", "prompt", "options", "answer", "rationale", "difficulty", "tags", "source"];
 const KNOWN_DECK_FIELDS = ["title", "description", "questions"];
 
 /* ------------------------------------------------------------------ state */
@@ -107,9 +108,25 @@ function validateDeck(raw, fallbackTitle) {
       seenIds.set(q.id, i);
     }
 
-    if (typeof q.topic !== "string" || !q.topic) errors.push({ where: at("topic"), msg: "missing or empty (required)." });
-    if (typeof q.prompt !== "string" || !q.prompt) errors.push({ where: at("prompt"), msg: "missing or empty (required)." });
-    if (typeof q.answer !== "string" || !q.answer) errors.push({ where: at("answer"), msg: "missing or empty (required)." });
+    const isSlide = q.type === "slide";
+    if (q.type !== undefined && !isSlide) {
+      errors.push({ where: at("type"), msg: `unknown type — use "slide", or omit it for a question.` });
+    }
+    if (isSlide) {
+      /* Slide: a written-content page. Only content is required; topic,
+         title and image are optional; question fields are not used. */
+      if (typeof q.content !== "string" || !q.content.trim()) errors.push({ where: at("content"), msg: "missing or empty (required for slides)." });
+      for (const f of ["topic", "title", "image"]) {
+        if (q[f] !== undefined && typeof q[f] !== "string") errors.push({ where: at(f), msg: "must be a string." });
+      }
+      for (const f of ["prompt", "options", "answer", "rationale"]) {
+        if (q[f] !== undefined) errors.push({ where: at(f), msg: "not used on slides — move the text into content." });
+      }
+    } else {
+      if (typeof q.topic !== "string" || !q.topic) errors.push({ where: at("topic"), msg: "missing or empty (required)." });
+      if (typeof q.prompt !== "string" || !q.prompt) errors.push({ where: at("prompt"), msg: "missing or empty (required)." });
+      if (typeof q.answer !== "string" || !q.answer) errors.push({ where: at("answer"), msg: "missing or empty (required)." });
+    }
 
     if (q.options !== undefined) {
       if (!Array.isArray(q.options)) {
@@ -304,6 +321,17 @@ function announce(msg) {
   if (el) el.textContent = msg;
 }
 
+/* The single metadata capsule, centred at the top of the page in every
+ * state (question, answered, slide, deck-complete). One capsule per page —
+ * the old per-pane duplicates were removed. */
+function setCapsule(topic, labelText) {
+  $("capsule-bar").hidden = false;
+  $("capsule-topic").textContent = topic || "";
+  $("capsule-dot").hidden = !topic;
+  $("capsule-progress").textContent = labelText;
+}
+function hideCapsule() { $("capsule-bar").hidden = true; }
+
 function renderAnswerPane(q, rec) {
   const empty = $("answer-empty");
   const emptyText = $("answer-empty-text");
@@ -401,6 +429,49 @@ function renderDistractors(q, rec) {
   });
 }
 
+/* A slide: a written-content page with no question. With a picture the card
+ * splits into two columns (content | picture); without one it stays single
+ * column, like the question pages. fitPanes() scales the whole card to
+ * maximise screen use, exactly like the question pages. */
+function currentIsSlide() {
+  return current < order.length && deck.questions[order[current]].type === "slide";
+}
+
+function renderSlide(q) {
+  answered = false;
+  selectedLabel = null;
+  $("study-grid").classList.remove("two-col");
+  $("question-card").hidden = true;
+  $("slide-card").hidden = false;
+  $("score-panel").hidden = true;
+  $("q-feedback").hidden = true;
+  $("check-answer").hidden = true;
+  $("reveal-answer").hidden = true;
+  const card = $("slide-card");
+  card.classList.toggle("has-image", Boolean(q.image));
+  const title = $("slide-title");
+  title.hidden = !q.title;
+  title.textContent = q.title || "";
+  $("slide-content").innerHTML = renderRichText(q.content || "");
+  const src = $("slide-source");
+  src.hidden = !q.source;
+  src.textContent = q.source || "";
+  const fig = $("slide-figure");
+  const img = $("slide-image");
+  if (q.image) {
+    fig.hidden = false;
+    img.src = q.image;
+    img.alt = q.title || q.topic || "Slide picture";
+  } else {
+    fig.hidden = true;
+    img.removeAttribute("src");
+  }
+  const pad2 = (n) => String(n).padStart(2, "0");
+  setCapsule(q.topic, `Slide ${pad2(current + 1)} / ${pad2(order.length)}`);
+  announce(`Slide ${current + 1} of ${order.length}. ${flattenText(q.title || q.content || "")}`);
+  fitPanes();
+}
+
 function renderNextCard() {
   const isLast = current >= order.length - 1;
   const pad2 = (n) => String(n).padStart(2, "0");
@@ -410,9 +481,15 @@ function renderNextCard() {
     $("next-btn-text").textContent = "See results";
   } else {
     const nextQ = deck.questions[order[current + 1]];
-    $("next-title").textContent = `Ready for Question ${pad2(current + 2)}?`;
-    $("next-sub").textContent = `Next: ${nextQ.topic}`;
-    $("next-btn-text").textContent = "Next Question";
+    if (nextQ.type === "slide") {
+      $("next-title").textContent = nextQ.title ? `Next: ${nextQ.title}` : `Ready for Slide ${pad2(current + 2)}?`;
+      $("next-sub").textContent = `Slide ${pad2(current + 2)} of ${pad2(order.length)}${nextQ.topic ? " · " + nextQ.topic : ""}`;
+      $("next-btn-text").textContent = "Next";
+    } else {
+      $("next-title").textContent = `Ready for Question ${pad2(current + 2)}?`;
+      $("next-sub").textContent = `Next: ${nextQ.topic}`;
+      $("next-btn-text").textContent = "Next Question";
+    }
   }
 }
 
@@ -421,6 +498,7 @@ function renderQuestion() {
     /* Deck-complete: single column — the score panel stands alone. */
     $("study-grid").classList.remove("two-col");
     $("question-card").hidden = true;
+    $("slide-card").hidden = true;
     $("score-panel").hidden = false;
     const s = computeScore();
     $("score-summary").textContent =
@@ -428,10 +506,9 @@ function renderQuestion() {
       (s.revealed ? ` ${s.revealed} revealed without answering.` : "");
     $("answer-grid").hidden = true;
     $("answer-empty").hidden = false;
-    $("q-capsule").hidden = false;
-    $("a-capsule").hidden = false;
-    $("progress").textContent = `Q ${String(order.length).padStart(2, "0")} / ${String(order.length).padStart(2, "0")}`;
-    $("a-progress").textContent = $("progress").textContent;
+    const lastQ = deck.questions[order[order.length - 1]];
+    setCapsule(lastQ && lastQ.topic,
+      `Q ${String(order.length).padStart(2, "0")} / ${String(order.length).padStart(2, "0")}`);
     $("answer-empty-text").textContent =
       "Deck complete — restart the deck or navigate back with ←.";
     announce("Deck complete. " + $("score-summary").textContent);
@@ -441,6 +518,8 @@ function renderQuestion() {
   $("question-card").hidden = false;
   $("score-panel").hidden = true;
   const q = deck.questions[order[current]];
+  if (q.type === "slide") { renderSlide(q); return; }
+  $("slide-card").hidden = true;
   const rec = records.get(q.id) || null;
   answered = Boolean(rec);
   selectedLabel = rec && rec.selected != null ? rec.selected : null;
@@ -450,13 +529,7 @@ function renderQuestion() {
   $("study-grid").classList.toggle("two-col", answered);
 
   const pad2 = (n) => String(n).padStart(2, "0");
-  const prog = `Q ${pad2(current + 1)} / ${pad2(order.length)}`;
-  $("progress").textContent = prog;
-  $("a-progress").textContent = prog;
-  $("q-topic").textContent = q.topic;
-  $("a-topic").textContent = q.topic;
-  $("q-capsule").hidden = false;
-  $("a-capsule").hidden = false;
+  setCapsule(q.topic, `Q ${pad2(current + 1)} / ${pad2(order.length)}`);
 
   const diff = $("q-difficulty");
   if (q.difficulty) {
@@ -549,7 +622,7 @@ function isCorrect(q, givenLabel, givenText) {
 }
 
 function checkAnswer() {
-  if (answered || current >= order.length) return;
+  if (answered || current >= order.length || currentIsSlide()) return;
   const q = deck.questions[order[current]];
   const hasOptions = Array.isArray(q.options) && q.options.length > 0;
   if (hasOptions && !selectedLabel) return;
@@ -569,7 +642,7 @@ function checkAnswer() {
 }
 
 function revealAnswer() {
-  if (answered || current >= order.length) return;
+  if (answered || current >= order.length || currentIsSlide()) return;
   const q = deck.questions[order[current]];
   records.set(q.id, { status: "revealed", selected: null, text: "" });
   renderQuestion();
@@ -581,7 +654,7 @@ function revealAnswer() {
 /* R resets the current question: clears its stored record (correct/wrong/
  * revealed) and any selection, returning it to the fresh unanswered state. */
 function resetQuestion() {
-  if (current >= order.length) return;
+  if (current >= order.length || currentIsSlide()) return;  // slides have nothing to reset
   const q = deck.questions[order[current]];
   const had = records.delete(q.id);
   selectedLabel = null;
@@ -689,8 +762,7 @@ function showError(sourceName, errors) {
   $("setup-panel").hidden = false;
   $("quiz-panel").hidden = true;
   $("study-grid").classList.remove("two-col");
-  $("q-capsule").hidden = true;
-  $("a-capsule").hidden = true;
+  hideCapsule();
   fitPanes();
 }
 
@@ -723,7 +795,7 @@ async function buildDeckList() {
       desc.textContent = `⚠ ${preview.errors.length} schema problem(s) — click for details`;
       row.addEventListener("click", () => showError(entry.file, preview.errors));
     } else {
-      name.textContent = `${preview.title} (${preview.questions.length} questions)`;
+      name.textContent = `${preview.title} (${preview.questions.length} items)`;
       desc.textContent = preview.description || entry.file;
       row.addEventListener("click", () => loadDeckRaw(raw, entry.file, preview.title));
     }
@@ -745,10 +817,8 @@ function showDecks() {
   $("setup-panel").hidden = false;
   $("error-panel").hidden = true;
   $("study-grid").classList.remove("two-col");
-  $("progress").textContent = "";
-  $("a-progress").textContent = "";
-  $("q-capsule").hidden = true;
-  $("a-capsule").hidden = true;
+  $("capsule-progress").textContent = "";
+  hideCapsule();
   fitPanes();
 }
 
@@ -778,7 +848,8 @@ function onGlobalKey(ev) {
          (e.g. focus left over from the previous one): check, don't skip.
          preventDefault cancels the button's native activation click. */
       ev.preventDefault();
-      checkAnswer();
+      if (currentIsSlide()) go(1);   // slides have nothing to check — just advance
+      else checkAnswer();
       return;
     }
     if (ev.target.id === "next-inline") return;    // answered: click advances

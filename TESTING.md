@@ -87,7 +87,7 @@ Run through this script in **Chrome and Edge** at **360px, 768px and
 | # | Step | Expected |
 |---|------|----------|
 | 1 | Open the page | Deck list shows both bundled decks; no console errors |
-| 2 | Click "MedPrep Clinical Sample Deck" | Single-column study surface opens; capsules show topic + `Q 01 / 09`; no header or toolbar |
+| 2 | Click "MedPrep Clinical Sample Deck" | Single-column study surface opens; ONE centred capsule shows topic + `Q 01 / 09`; no header or toolbar |
 | 3 | Pick an option, press **Check answer** (or **Enter**) | Option marks correct/wrong; feedback line; answer pane shows the callout (letter + answer + status badge), rationale with source, distractor cards with per-option notes, and the next-question card. Pressing **Enter** again moves to the next question (not the same keypress) |
 | 4 | Click **Reveal answer** on an unanswered question, then press **R** | "Revealed" state with warning-colour callout; **R** then resets the question to unanswered (record cleared, single column) |
 | 5 | Navigate with `←`/`→` | Counter updates; answered state persists per question |
@@ -97,6 +97,7 @@ Run through this script in **Chrome and Edge** at **360px, 768px and
 | 9 | Load "Broken deck" | Error panel lists the schema problems; deck picker stays visible |
 | 10 | Open `index.html` directly from the filesystem (`file://`), ideally with the network off | Bundled decks load from the embedded snapshot; fonts/icons/Tailwind all render offline; drag-and-drop and file-picker still load decks; `T` dark mode still persists |
 | 11 | Drag `data/sample-questions.json` onto the page | Drop overlay appears; deck loads |
+| 12 | Open the "Slides demo" deck | Text slides render single column; the picture slide splits two columns (content left, picture right) once the card is wide enough; the capsule shows `Slide n / N`; Enter/`→` advances slides; the mixed-in question page still checks/reveals as usual |
 
 Also spot-check: <kbd>`</kbd> (backtick) returns to the deck picker from
 anywhere; the *Reset saved answers* checkbox on the deck picker controls
@@ -113,6 +114,11 @@ whether reload opens fresh (checked, default) or resumes progress (unchecked).
   measure).
 - <1024px: the columns stack and the page scrolls normally.
 - No horizontal overflow at 360px.
+- **One capsule per page**: exactly one visible metadata capsule, centred at
+  the top, in every state (question / answered / slide / deck-complete).
+- **Slides**: text-only slides are single column; picture slides split
+  two-column (content | picture) at ≥640px card width; `Slide n / N` in the
+  capsule; Enter/`→` navigate; `R` is a no-op on slides.
 
 ### Accessibility spot-checks
 
@@ -122,3 +128,8 @@ whether reload opens fresh (checked, default) or resumes progress (unchecked).
   changes and check/reveal results; panes have labelled headings.
 - Contrast: success/warning/error callout colours come from the token palette
   (`on-success-container` etc.) and pass AA in both themes.
+**Verified 2026-12-08 (capsule + slides pass):** single centred capsule in
+every state (checked at 1600×900 — exactly one visible); Slides demo deck —
+text slide single column, picture slide two columns (content | picture) at
+wide panes, `Slide n / N` capsule, Enter/`→` navigation; smoke green over 4
+decks incl. slides-demo.

@@ -34,6 +34,20 @@ body {
 /* Study grid: SINGLE column by default (deck picker, open question).
  * The answer pane only appears once a question is answered — #study-grid
  * gets .two-col and the panes sit side by side at ≥1024px. */
+/* Single metadata capsule bar, centred at the top of the page above the
+ * study grid. At >=1024px the shell is viewport-locked: the bar is a
+ * fixed-height flex item and the grid shrinks, so fitPanes() re-scales the
+ * panes and the page still fits without scrolling. */
+#capsule-bar {
+  display: flex;
+  justify-content: center;
+  padding: 16px 24px 0;
+}
+#capsule-bar[hidden] { display: none; }
+@media (min-width: 1024px) {
+  #capsule-bar { flex: 0 0 auto; padding: 12px 24px 0; }
+}
+
 #study-grid {
   flex: 1 1 auto;
   display: grid;

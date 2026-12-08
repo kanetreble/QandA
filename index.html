@@ -182,21 +182,24 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   -->
   <div id="app-shell">
 
+    <!-- Single metadata capsule, centred at the top of the page in every
+         state (question, answered, slide, deck-complete). -->
+    <div id="capsule-bar" hidden>
+      <div class="meta-capsule">
+        <span id="capsule-topic" class="cap-topic"></span>
+        <span id="capsule-dot" class="cap-dot" aria-hidden="true">·</span>
+        <span class="cap-badge">
+          <span id="capsule-progress" class="cap-badge-text"></span>
+        </span>
+      </div>
+    </div>
+
     <main id="study-grid">
 
       <!-- ============ LEFT COLUMN — EXAM QUESTION ============ -->
       <section id="question-pane" aria-labelledby="question-pane-title">
         <div class="pane-inner">
           <h2 id="question-pane-title" class="sr-only">Exam question</h2>
-
-          <!-- Top metadata capsule (shell parity with the answer panel) -->
-          <div id="q-capsule" class="meta-capsule" hidden>
-            <span id="q-topic" class="cap-topic"></span>
-            <span class="cap-dot" aria-hidden="true">·</span>
-            <span class="cap-badge">
-              <span id="progress" class="cap-badge-text"></span>
-            </span>
-          </div>
 
           <!-- Schema/validation errors (shown together with the deck picker) -->
           <div id="error-panel" class="error-panel" hidden aria-live="polite"></div>
@@ -228,6 +231,22 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
           <!-- Quiz state -->
           <div id="quiz-panel" hidden>
+            <!-- Slide: a written-content page with no question. With a picture
+                 the card splits into two columns (content | picture); without
+                 one it stays single column, like the question pages. -->
+            <article id="slide-card" class="slide-card" hidden>
+              <div class="slide-grid">
+                <div class="slide-body">
+                  <h2 id="slide-title" class="slide-title" hidden></h2>
+                  <div id="slide-content" class="slide-content"></div>
+                  <p id="slide-source" class="q-source" hidden></p>
+                </div>
+                <figure id="slide-figure" class="slide-figure" hidden>
+                  <img id="slide-image" alt="">
+                </figure>
+              </div>
+            </article>
+
             <!-- Exam card: prompt (left) + radio options and action (right) -->
             <article id="question-card" class="exam-card">
               <div class="exam-grid">
@@ -272,15 +291,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <section id="answer-pane" aria-labelledby="answer-pane-title">
         <div class="pane-inner">
           <h2 id="answer-pane-title" class="sr-only">Answer and rationale</h2>
-
-          <!-- Top metadata capsule (shell parity with the exam question) -->
-          <div id="a-capsule" class="meta-capsule" hidden>
-            <span id="a-topic" class="cap-topic"></span>
-            <span class="cap-dot" aria-hidden="true">·</span>
-            <span class="cap-badge">
-              <span id="a-progress" class="cap-badge-text"></span>
-            </span>
-          </div>
 
           <!-- Empty state: shown before answering (and on the deck-complete screen) -->
           <div id="answer-empty" class="answer-empty">

@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const files = ["sample-questions.json", "stress-deck.json", "broken-deck.json"];
+const files = ["sample-questions.json", "stress-deck.json", "slides-demo.json", "broken-deck.json"];
 const decks = {};
 for (const f of files) {
   decks["data/" + f] = JSON.parse(await readFile(join(root, "data", f), "utf-8"));

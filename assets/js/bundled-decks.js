@@ -377,6 +377,66 @@ globalThis.BUNDLED_DECKS = {
    ]
   }
  },
+ "data/slides-demo.json": {
+  "deck": {
+   "title": "Slides demo",
+   "description": "Teaching slides: written-content pages, with and without pictures — mixed with a question.",
+   "questions": [
+    {
+     "id": "slide-001",
+     "type": "slide",
+     "topic": "Study skills",
+     "title": "How to use this deck",
+     "content": "Slides are **written-content pages** — no question, no options, nothing to check.\n\n- Navigate with the arrow keys or Enter, exactly like the question pages.\n- A slide *with* a picture splits into two columns: text on the left, picture on the right.\n- A slide *without* a picture stays single column, like the question pages.\n\nEverything scales to fit the screen, just like the question cards."
+    },
+    {
+     "id": "slide-002",
+     "type": "slide",
+     "topic": "Study skills",
+     "title": "Spaced repetition",
+     "image": "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 270' width='480' height='270'><rect width='480' height='270' rx='12' fill='%23E6EEFF'/><text x='20' y='32' font-family='sans-serif' font-size='17' font-weight='bold' fill='%23101C2D'>Retention after learning</text><path d='M20 70 C 70 70 80 190 140 200' fill='none' stroke='%23BA1A1A' stroke-width='3'/><path d='M140 200 C 170 160 180 110 230 100 C 265 93 275 150 320 158 C 355 164 365 125 440 112' fill='none' stroke='%23003CB3' stroke-width='3'/><text x='110' y='232' font-family='sans-serif' font-size='13' fill='%23434653'>review 1</text><text x='240' y='232' font-family='sans-serif' font-size='13' fill='%23434653'>review 2</text><text x='360' y='232' font-family='sans-serif' font-size='13' fill='%23434653'>review 3</text><text x='20' y='256' font-family='sans-serif' font-size='13' fill='%23434653'>red: no review · blue: spaced reviews</text></svg>",
+     "content": "Review material at *increasing intervals*: shortly after first learning it, then days, then weeks.\n\nEach successful recall flattens the forgetting curve, so fewer reviews are needed to retain the same knowledge.\n\nThe **R** key resets a question, and the *Reset saved answers* checkbox on the deck picker restarts a deck fresh — both are how spaced practice begins again.",
+     "source": "Cepeda et al. 2006, Psychological Science"
+    },
+    {
+     "id": "cardiology-q-1",
+     "topic": "Cardiology",
+     "prompt": "A 62-year-old man presents with **crushing central chest pain** radiating to his left arm, diaphoresis, and ECG changes in V2–V4. What is the most likely diagnosis?",
+     "options": [
+      {
+       "label": "A",
+       "text": "Acute anterior STEMI"
+      },
+      {
+       "label": "B",
+       "text": "Pulmonary embolism",
+       "note": "More classically pleuritic pain with hypoxia and sinus tachycardia rather than localised ST elevation."
+      },
+      {
+       "label": "C",
+       "text": "Aortic dissection",
+       "note": "Tearing pain radiating to the back, often with asymmetric pulses."
+      },
+      {
+       "label": "D",
+       "text": "Pericarditis",
+       "note": "Positional pain (worse lying flat, better sitting forward) with diffuse concave ST elevation and PR depression."
+      }
+     ],
+     "answer": "A",
+     "rationale": "Slides and questions live in the same deck — the flow is continuous.\n\nAnterior lead changes (V2–V4) plus a typical ischaemic pain pattern localise to the LAD territory.",
+     "difficulty": "easy"
+    },
+    {
+     "id": "slide-003",
+     "type": "slide",
+     "topic": "Study skills",
+     "title": "Summary",
+     "content": "- **Slides** carry written content; a picture splits the card into two columns.\n- **Questions** carry options, checking, and the two-column answer review.\n- Both share the same capsule, shortcuts (`←`/`→`, `Enter`, `T`, `R`) and fit-to-page scaling."
+    }
+   ]
+  }
+ },
  "data/broken-deck.json": {
   "deck": {
    "title": "Broken deck (test fixture)",

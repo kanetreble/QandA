@@ -36,6 +36,8 @@ for (const needle of [
   'assets/js/bundled-decks.js',
   'id="reset-answers"',
   'id="study-grid"',
+  'id="capsule-bar"',
+  'id="slide-card"',
 ]) {
   if (html.includes(needle)) ok(needle);
   else bad("index.html missing: " + needle);
@@ -46,7 +48,7 @@ if (/Answer &amp; Rationale — MedPrep/.test(html) || /4AT/.test(html)) {
   ok("no placeholder content");
 }
 /* Simplification pass: toolbar, keyhint and stem echo must stay removed. */
-for (const gone of ["back-to-decks", "keyhint", "answer-stem", "btn-theme", "prev-question", "next-question", "topic-filter", "jump-list", "quiz-nav"]) {
+for (const gone of ["back-to-decks", "keyhint", "answer-stem", "btn-theme", "prev-question", "next-question", "topic-filter", "jump-list", "quiz-nav", 'id="q-capsule"', 'id="a-capsule"', 'id="q-topic"', 'id="a-topic"', 'id="a-progress"']) {
   if (html.includes(gone)) bad("index.html still contains removed: " + gone);
   else ok("index.html free of: " + gone);
 }
@@ -88,7 +90,12 @@ function checkDeck(file, { expectErrors = false } = {}) {
     if (typeof q.id !== "string" || !ID_RE.test(q.id)) problems.push(`${at}.id`);
     else if (seen.has(q.id)) problems.push(`${at}.id duplicate (${q.id})`);
     else seen.add(q.id);
-    if (typeof q.prompt !== "string" || !q.prompt.trim()) problems.push(`${at}.prompt`);
+    const isSlide = q.type === "slide";
+    if (isSlide) {
+      if (typeof q.content !== "string" || !q.content.trim()) problems.push(`${at}.content`);
+    } else if (typeof q.prompt !== "string" || !q.prompt.trim()) {
+      problems.push(`${at}.prompt`);
+    }
     if (q.options !== undefined) {
       if (!Array.isArray(q.options) || q.options.length < 2) problems.push(`${at}.options`);
       else {
@@ -96,7 +103,7 @@ function checkDeck(file, { expectErrors = false } = {}) {
         if (new Set(labels).size !== labels.length) problems.push(`${at}.options duplicate labels`);
         if (!labels.includes(q.answer)) problems.push(`${at}.answer not among option labels`);
       }
-    } else if (typeof q.answer !== "string" || !q.answer.trim()) {
+    } else if (!isSlide && (typeof q.answer !== "string" || !q.answer.trim())) {
       problems.push(`${at}.answer (free-text)`);
     }
     if (q.rationale !== undefined && typeof q.rationale !== "string") problems.push(`${at}.rationale`);
@@ -116,6 +123,7 @@ function checkDeck(file, { expectErrors = false } = {}) {
 }
 checkDeck("data/sample-questions.json");
 checkDeck("data/stress-deck.json");
+checkDeck("data/slides-demo.json");
 checkDeck("data/broken-deck.json", { expectErrors: true });
 
 // ------------------------------------------------------------ 5. geometry
@@ -132,7 +140,7 @@ for (const needle of [
   if (shell.includes(needle)) ok("shell.css contains: " + needle);
   else bad("shell.css missing: " + needle);
 }
-for (const needle of ["fitPanes", "FIT_MIN", 'ev.key === "`"', "function resetQuestion"]) {
+for (const needle of ["fitPanes", "FIT_MIN", 'ev.key === "`"', "function resetQuestion", "function renderSlide", "function currentIsSlide"]) {
   if (app.includes(needle)) ok("app.js contains: " + needle);
   else bad("app.js missing: " + needle);
 }
@@ -145,7 +153,7 @@ for (const f of ["assets/vendor/tailwind.js", "assets/fonts/fonts.css"]) {
 {
   const src = read("assets/js/bundled-decks.js");
   const bundle = new Function(src + "\nreturn globalThis.BUNDLED_DECKS;")();
-  for (const f of ["sample-questions.json", "stress-deck.json", "broken-deck.json"]) {
+  for (const f of ["sample-questions.json", "stress-deck.json", "slides-demo.json", "broken-deck.json"]) {
     const key = "data/" + f;
     if (!(key in bundle)) { bad(`bundled-decks.js missing ${key}`); continue; }
     const live = JSON.parse(read(key));

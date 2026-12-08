@@ -35,9 +35,23 @@
     },
     "question": {
       "type": "object",
-      "required": ["id", "topic", "prompt", "answer"],
+      "required": ["id"],
       "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "slide" } } },
+          "then": { "required": ["content"] }
+        },
+        {
+          "if": { "not": { "required": ["type"], "properties": { "type": { "const": "slide" } } } },
+          "then": { "required": ["topic", "prompt", "answer"] }
+        }
+      ],
       "properties": {
+        "type": { "const": "slide", "description": "Omit for a normal question; \"slide\" marks a written-content page." },
+        "title": { "type": "string", "description": "Slide heading (slides only)." },
+        "content": { "type": "string", "minLength": 1, "description": "Slide body; markdown and inline HTML allowed. Required for slides." },
+        "image": { "type": "string", "description": "Slide picture (path or data URI). Present \u2192 two-column split; absent \u2192 single column." },
         "id": {
           "type": "string",
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
