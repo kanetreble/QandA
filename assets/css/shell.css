@@ -1,9 +1,13 @@
 /* QandA — layout shell.
  *
- * Side-by-side two-column study surface (MedPrep exam design):
- *   • ≥1024px: the question pane and the answer/rationale pane sit side by
- *     side, each ~50% of the viewport width. The shell is viewport-locked:
- *     the page never scrolls; each pane scrolls internally.
+ * Study surface (MedPrep exam design):
+ *   • The deck picker and the open question are a SINGLE column — #answer-pane
+ *     is display:none until the question is answered.
+ *   • Answered → #study-grid.two-col: at ≥1024px the question pane and the
+ *     answer/rationale pane sit side by side, each ~50% of the viewport.
+ *     The shell is viewport-locked and fitPanes() (app.js) scales pane
+ *     content to fit — no scrolling; overflow-y:auto is only a safety net
+ *     when content hits the fit floor.
  *   • <1024px: the columns stack and the page scrolls normally.
  *
  * Colours come from the Tailwind token set in index.html (light-*/dark-*
@@ -27,12 +31,22 @@ body {
   flex-direction: column;
 }
 
-/* Two-column study grid: stacked by default, side by side at ≥1024px. */
+/* Study grid: SINGLE column by default (deck picker, open question).
+ * The answer pane only appears once a question is answered — #study-grid
+ * gets .two-col and the panes sit side by side at ≥1024px. */
 #study-grid {
   flex: 1 1 auto;
   display: grid;
   grid-template-columns: 1fr;
   min-height: 0;
+}
+
+#answer-pane {
+  display: none; /* hidden until the question is answered */
+}
+
+#study-grid.two-col #answer-pane {
+  display: block;
 }
 
 #question-pane,
@@ -42,15 +56,18 @@ body {
 }
 
 @media (min-width: 1024px) {
-  /* Viewport-locked: only the two panes scroll. */
+  /* Viewport-locked: panes fit their content (fitPanes); overflow is the
+     safety net when content hits the fit floor. */
   #app-shell {
     height: 100vh;  /* fallback */
     height: 100dvh;
     overflow: hidden;
   }
   #study-grid {
-    grid-template-columns: 1fr 1fr;
     overflow: hidden;
+  }
+  #study-grid.two-col {
+    grid-template-columns: 1fr 1fr;
   }
   #question-pane,
   #answer-pane {

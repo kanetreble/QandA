@@ -29,33 +29,45 @@ Exit code 0 = pass.
 ## Automated cross-browser probe
 
 `tests/make_probe.mjs` regenerates `__probe.html` (index.html + a measurement
-script). It records, after the deck renders: the question-pane/viewport ratio,
-page-level scrollbar, horizontal overflow, and console errors — into a
-`#probe-result` div.
+script). The probe runs in **two stages**: it measures the unanswered
+question in single-column layout (grid tracks, `#answer-pane` visibility,
+fit-to-page scale), then answers Q1 and measures the two-column answered
+layout. It records: track count, answer-pane visibility, pane ratio,
+`fitQ`/`fitA` (content fits the pane), page-level scrollbar, horizontal
+overflow, and console errors — into a `#probe-result` div.
 
 ```sh
 node tests/make_probe.mjs
 python -m http.server 8123
 # Chrome / Edge (headless, via CDP):
-node tests/cdp_probe.mjs 9222 "http://127.0.0.1:8123/__probe.html?deck=data/sample-questions.json" 360 740
+node tests/cdp_probe.mjs 9222 "http://127.0.0.1:8123/__probe.html?deck=data/sample-questions.json" 1920 1080
 ```
 
 Launch the browser first with `--remote-debugging-port=9222` (Chrome or Edge;
 Edge needs the versioned binary under `Application/<version>/`). Each run
-prints a JSON verdict — expect `ratio: 1`, `sideBySide: true`,
-`pageScrollbar: false`, `hOverflow: false`, `progress: "Q 01 / 09"`, empty
-`errs`/`consoleErrors` at desktop widths; `sideBySide: false` and
-`pageScrollbar: true` below 1024px (stacked design). Repeat
-at 360/768/1920 widths. Chrome and Edge are the reference browsers (both
-Chromium/CDP); Firefox headless is optional — MSIX builds can hang the
+prints a JSON verdict:
+
+- **All widths:** `soloTracks: 1`, `soloApHidden: true` (unanswered = single
+  column, answer pane `display: none`).
+- **≥1024px:** `splitTracks: 2`, `sideBySide: true`, `ratio: 1`,
+  `pageScrollbar: false`, `hOverflow: false`, `fitQ`/`fitA: true` — answered
+  state is two columns, fit to the page, no scrolling.
+- **<1024px:** stacked — `sideBySide: false`, `pageScrollbar: true`; content
+  still fits (`fitQ`/`fitA: true`).
+
+Repeat at 360/768/1024/1920 widths. Chrome and Edge are the reference browsers
+(both Chromium/CDP); Firefox headless is optional — MSIX builds can hang the
 stdout pipe, so the manual pass below is the fallback there.
 
-Verified 2026-12-08 (two-column port) on headless Chrome 158 at 1920/768/360:
-1920 → `sideBySide: true`, `ratio: 1`, `pageScrollbar: false`, `hOverflow:
-false`, `progress: "Q 01 / 09"`, no console errors; 768 and 360 → `sideBySide:
-false` (stacked), `pageScrollbar: true`, no errors. Visual check of the
-answered state in Chrome: callout, 3 distractor cards with notes, "Your pick"
-flag, next-question card all render.
+Verified 2026-12-08 (simplification pass) on headless Chrome at 1920/768/360:
+1920×1080 → `soloTracks: 1`, `soloApHidden: true`, `splitTracks: 2`,
+`sideBySide: true`, `ratio: 1`, `pageScrollbar: false`, `hOverflow: false`,
+`fitQ`/`fitA: true`, no errors. 768×900 and 360×740 → `soloTracks: 1`,
+`soloApHidden: true`, stacked (`sideBySide: false`), `pageScrollbar: true`,
+fits, no errors. Visual pass at 1600×900: deck picker single column with
+styled reset checkbox; answered state = clean two columns (callout + rationale
++ distractor cards + next card), no stem echo, no page scroll, content
+auto-scaled (zoom 0.915).
 
 ## Manual browser pass
 
@@ -75,29 +87,36 @@ Run through this script in **Chrome and Edge** at **360px, 768px and
 | # | Step | Expected |
 |---|------|----------|
 | 1 | Open the page | Deck list shows both bundled decks; no console errors |
-| 2 | Click "MedPrep Clinical Sample Deck" | Quiz panel appears; toolbar shows deck title; capsules show topic + `Q 01 / 09` |
+| 2 | Click "MedPrep Clinical Sample Deck" | Single-column study surface opens; capsules show topic + `Q 01 / 09`; no header or toolbar |
 | 3 | Pick an option, press **Check answer** | Option marks correct/wrong; feedback line; answer pane shows the callout (letter + answer + status badge), rationale with source, distractor cards with per-option notes, and the next-question card |
 | 4 | Press **R** on an unanswered question | "Revealed" state; callout in warning colours |
 | 5 | Navigate with `←`/`→`, jump list, topic filter | All stay in sync; counter updates; answered state persists per question |
 | 6 | Answer all 9 questions, reach the score panel | Score summary correct; "Restart deck" resets |
-| 7 | Toggle dark mode, reload | Dark persists (`localStorage['qanda-theme']`); icons/aria-pressed flip |
+| 7 | Press <kbd>T</kbd> to toggle dark mode, reload | Dark persists (`localStorage['qanda-theme']`); theme applies before first paint |
 | 8 | Reload mid-deck | Deck + per-question progress resume from `localStorage` |
 | 9 | Load "Broken deck" | Error panel lists the schema problems; deck picker stays visible |
-| 10 | Open `index.html` directly from the filesystem (`file://`), ideally with the network off | Bundled decks load from the embedded snapshot; fonts/icons/Tailwind all render offline; drag-and-drop and file-picker still load decks; dark mode still persists |
+| 10 | Open `index.html` directly from the filesystem (`file://`), ideally with the network off | Bundled decks load from the embedded snapshot; fonts/icons/Tailwind all render offline; drag-and-drop and file-picker still load decks; `T` dark mode still persists |
 | 11 | Drag `data/sample-questions.json` onto the page | Drop overlay appears; deck loads |
+
+Also spot-check: <kbd>`</kbd> (backtick) returns to the deck picker from
+anywhere; the *Reset saved answers* checkbox on the deck picker controls
+whether reload opens fresh (checked, default) or resumes progress (unchecked).
 
 ### Geometry invariants (check at every width)
 
-- ≥1024px: `#question-pane` and `#answer-pane` sit side by side at ~equal
-  width; the page never scrolls — only the two panes scroll internally.
+- **Single column until answered**: an unanswered question shows one column
+  (`#answer-pane` hidden); answering reveals the two-column layout. Navigating
+  to an unanswered question collapses it back.
+- ≥1024px answered: `#question-pane` and `#answer-pane` sit side by side at
+  ~equal width; the page never scrolls — each pane's content is dynamically
+  scaled to fit (floor 0.6; below that a pane scrolls internally at ~70ch
+  measure).
 - <1024px: the columns stack and the page scrolls normally.
-- No horizontal overflow at 360px; toolbar wraps instead of clipping.
-- Very long rationales (Q4 pharmacology) scroll inside the answer pane at a
-  ~70ch measure; short questions don't collapse the card (it keeps `min-height`).
+- No horizontal overflow at 360px.
 
 ### Accessibility spot-checks
 
-- Tab through: focus-visible rings on every control (panes, options, toolbar).
+- Tab through: focus-visible rings on every control (panes, options, capsules).
 - Keyboard-only: complete a question with `A`–`D`/`1`–`9`, `Enter`, `R`, `←`/`→`.
 - Screen reader: `#sr-live` (role=status, aria-live=polite) announces question
   changes and check/reveal results; panes have labelled headings.

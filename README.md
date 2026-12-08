@@ -10,30 +10,43 @@ the rationale — no build step, no install, no account.
 
 ## Layout
 
-The app is a **two-column study surface** (MedPrep exam design): the
-**Exam Question** pane sits on the left and the **Answer & Rationale** pane on
-the right, each about 50% of the viewport width. At ≥1024px the shell is
-viewport-locked — the page never scrolls and each pane scrolls internally.
-Below 1024px the columns stack and the page scrolls normally. Each pane is
-capped by a metadata capsule showing the topic and `Q n / N`.
+The app is a **single-column study surface until you answer** (MedPrep exam
+design):
+
+- **Deck picker & open question — one column.** The question takes the full
+  width; there is no header, no toolbar, and no second column.
+- **Answered → two columns.** The moment a question is checked or revealed,
+  the **Answer & Rationale** pane appears beside the **Exam Question** pane
+  (each ~50% of the viewport at ≥1024px). Navigate to an unanswered question
+  and it collapses back to one column.
+- **Everything fits on one page.** At ≥1024px the shell is viewport-locked and
+  each pane's content is dynamically scaled down (bounded at 60%) so prompts,
+  options, rationales and distractor cards display without scrolling. Only
+  when content hits that floor does a pane scroll internally. Below 1024px the
+  columns stack and the page scrolls normally.
+- Each pane is capped by a metadata capsule showing the topic and `Q n / N`.
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│  [← Decks]   Deck title   [◀] [▶]   [🌙]                     │  toolbar
-├────────────────────────────┬─────────────────────────────────┤
-│   Cardiology · Q 01 / 09   │    Cardiology · Q 01 / 09       │  capsules
-│  ┌──────────────────────┐  │  ┌───────────────────────────┐  │
-│  │ exam card            │  │  │ question stem (echo)     │  │
-│  │  prompt + options    │  │  ├───────────────────────────┤  │
-│  │  [Check answer]      │  │  │ ✓ Correct — A. Acute…    │  │
-│  └──────────────────────┘  │  │ rationale + source       │  │  answer pane
-│  topic filter ▾ jump ▾     │  ├───────────────────────────┤  │  (review grid:
-│  [◀] 1/9 [▶]               │  │ distractor cards         │  │   stem+callout
-├────────────────────────────┤  ├───────────────────────────┤  │   vs distractors
-│      question pane         │  │ Ready for Question 02?   │  │   + next card)
-│      (~50% width)          │  │ [Next Question]          │  │
-└────────────────────────────┴─────────────────────────────────┘
+ deck picker / open question            answered (≥1024px)
+┌────────────────────────────┐   ┌──────────────┬──────────────────┐
+│   Cardiology · Q 01 / 09   │   │ Cardiology · │ Cardiology ·     │
+│  ┌──────────────────────┐  │   │ Q 01 / 09    │ Q 01 / 09        │
+│  │ exam card            │   │  │ ┌──────────┐ │ ┌──────────────┐ │
+│  │  prompt + options    │   │  │ │exam card │ │ │ ✓ Correct —  │ │
+│  │  [Check answer]      │   │  │ │(marked)  │ │ │ A. Acute…    │ │
+│  └──────────────────────┘  │   │ ├──────────┤ │ │ rationale    │ │
+│  topic filter ▾ jump ▾     │   │ │filter/jmp│ │ │ + source     │ │
+│                            │   │ └──────────┘ │ ├──────────────┤ │
+│      ONE column            │   │              │ │ distractors  │ │
+└────────────────────────────┘   │              │ │ + next card  │ │
+                                 └──────────────┴─┴──────────────┘ │
+                                  TWO columns, fit to the page      │
+                                 (no scrolling; content auto-scales)┘
 ```
+
+Keyboard: <code>`</code> returns to the deck picker, <kbd>T</kbd> toggles dark
+mode — the full shortcut list is in
+[Answering and navigating](#answering-and-navigating).
 
 ## Requirements
 
@@ -106,7 +119,7 @@ Four ways, in order of convenience:
 4. **Deep link** — bookmark or share
    `index.html?deck=data/sample-questions.json`.
 
-A **← Decks** button in the toolbar takes you back to the picker at any time.
+Press <kbd>`</kbd> (backtick) at any time to return to the deck picker.
 
 ### Answering and navigating
 
@@ -115,12 +128,13 @@ A **← Decks** button in the toolbar takes you back to the picker at any time.
   appears in the answer pane.
 - Press **Reveal answer** (`R`) to skip — the answer and rationale show, and
   the question is marked *revealed* (◐) rather than wrong.
-- **Navigate** with the ◀ ▶ toolbar buttons, the `←`/`→` arrow keys, or the
-  **jump list** dropdown (each entry shows its position, topic, question
-  snippet, and a ✓/✗/◐ status mark; the last entry is *Deck complete*).
+- **Navigate** with the `←`/`→` arrow keys or the **jump list** dropdown (each
+  entry shows its position, topic, question snippet, and a ✓/✗/◐ status mark;
+  the last entry is *Deck complete*).
 - **Filter by topic** with the topic dropdown — the deck narrows to that
   topic's questions and your place is kept by question id.
-- **Keyboard shortcuts** (while the quiz panel is open):
+- **Keyboard shortcuts** (the app shows no on-screen hint line — look them up
+  here):
 
   | Key | Action |
   |-----|--------|
@@ -129,21 +143,26 @@ A **← Decks** button in the toolbar takes you back to the picker at any time.
   | `1`–`9` | select the 1st–9th option |
   | `Enter` | check answer, then go to the next question |
   | `R` | reveal the answer |
+  | `` ` `` (backtick) | back to the deck picker |
+  | `T` | toggle dark / light mode |
 
 - Finish the deck and a **score panel** appears: how many you answered
   correctly, how many you revealed, and a **Restart deck** button.
 
 ### Dark mode and progress persistence
 
-- **Dark mode**: toggle with the moon/sun button in the toolbar. The default
-  follows your system preference; your choice is saved
-  (`localStorage` key `qanda-theme`) and applied before first paint on every
-  later visit.
+- **Dark mode**: press <kbd>T</kbd> to toggle. The default follows your system
+  preference; your choice is saved (`localStorage` key `qanda-theme`) and
+  applied before first paint on every later visit.
 - **Progress**: per deck, the app saves your position, topic filter, and every
   answer to `localStorage` (key `qanda:v1:<deck>`). Close the tab, come back —
   you resume exactly where you left off. The last-used bundled deck is also
   remembered and auto-opens on load. (Decks loaded by drag-and-drop resume
   when you drop the same file again; progress is per browser, not synced.)
+- **Reset saved answers**: the deck picker carries a *Reset saved answers*
+  checkbox (**on by default** — a deck loads fresh, ignoring stored progress
+  and position). Untick it and decks resume exactly where you left off. Your
+  choice persists (`localStorage` key `qanda:v1:reset`).
 
 ## Authoring a deck
 
@@ -218,9 +237,9 @@ this.
 ## Project structure
 
 ```
-index.html                  # app shell (single page) — Tailwind tokens + split-pane layout
+index.html                  # app shell (single page) — Tailwind tokens + pane layout
 assets/
-  css/shell.css             # pane geometry: two-column grid, viewport lock at ≥1024px
+  css/shell.css             # pane geometry: single column → .two-col at ≥1024px
   css/style.css             # component styling, themed from the token palette
   js/app.js                 # quiz logic + mini-markdown renderer (no dependencies)
   js/bundled-decks.js       # GENERATED snapshot of data/*.json (file:// fallback)

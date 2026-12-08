@@ -34,6 +34,8 @@ for (const needle of [
   'assets/vendor/tailwind.js',
   'assets/fonts/fonts.css',
   'assets/js/bundled-decks.js',
+  'id="reset-answers"',
+  'id="study-grid"',
 ]) {
   if (html.includes(needle)) ok(needle);
   else bad("index.html missing: " + needle);
@@ -42,6 +44,11 @@ if (/Answer &amp; Rationale — MedPrep/.test(html) || /4AT/.test(html)) {
   bad("placeholder shell content still present");
 } else {
   ok("no placeholder content");
+}
+/* Simplification pass: toolbar, keyhint and stem echo must stay removed. */
+for (const gone of ["back-to-decks", "keyhint", "answer-stem", "btn-theme", "prev-question", "next-question"]) {
+  if (html.includes(gone)) bad("index.html still contains removed: " + gone);
+  else ok("index.html free of: " + gone);
 }
 
 // ------------------------------------------------------- 2. app.js DOM ids
@@ -114,9 +121,20 @@ checkDeck("data/broken-deck.json", { expectErrors: true });
 // ------------------------------------------------------------ 5. geometry
 console.log("shell.css geometry");
 const shell = read("assets/css/shell.css");
-for (const needle of ["grid-template-columns: 1fr 1fr", "min-width: 1024px", "overflow-y: auto", "overscroll-behavior"]) {
+for (const needle of [
+  "grid-template-columns: 1fr 1fr",   // two columns once answered
+  "#study-grid.two-col",              // ...gated on the .two-col state class
+  "display: none",                    // single column until then
+  "min-width: 1024px",
+  "overflow-y: auto",                 // fit-floor safety net
+  "overscroll-behavior",
+]) {
   if (shell.includes(needle)) ok("shell.css contains: " + needle);
   else bad("shell.css missing: " + needle);
+}
+for (const needle of ["fitPanes", "FIT_MIN", 'ev.key === "`"']) {
+  if (app.includes(needle)) ok("app.js contains: " + needle);
+  else bad("app.js missing: " + needle);
 }
 
 // ------------------------------------------------------- 6. offline assets

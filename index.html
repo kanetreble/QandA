@@ -171,45 +171,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <h1 class="sr-only">QandA — clinical question practice</h1>
 
   <!--
-    Two-column study surface (MedPrep exam design):
-      • LEFT  #question-pane — the Exam Question panel
-      • RIGHT #answer-pane   — the Answer & Rationale panel
-    Side by side at ≥1024px (viewport-locked; each pane scrolls internally);
-    stacked below that. Geometry lives in assets/css/shell.css; component
-    styling (exam card, radio options, callout, distractor cards, next-card)
-    lives in assets/css/style.css, themed from the token palette above.
+    Study surface (MedPrep exam design):
+      • Deck selection (#setup-panel) is a SINGLE column.
+      • Once a question is open, #question-pane (Exam Question) sits LEFT and
+        #answer-pane (Answer & Rationale) RIGHT — side by side at ≥1024px,
+        stacked below. Both panes auto-fit their content to the viewport
+        (no scrolling; see fitPanes in app.js).
+    Geometry lives in assets/css/shell.css; component styling lives in
+    assets/css/style.css, themed from the token palette above.
   -->
   <div id="app-shell">
-
-    <!-- Toolbar — deck title, back-to-decks, prev/next, theme. -->
-    <header class="shrink-0 w-full px-page-margin pt-gutter-md pb-gutter-sm">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-sm">
-        <div class="inline-flex flex-wrap items-center justify-center gap-x-gutter-md gap-y-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant">
-          <span id="deck-title" class="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface">QandA</span>
-        </div>
-
-        <div class="flex items-center gap-gutter-xs">
-          <button id="back-to-decks" type="button" hidden
-                  class="inline-flex items-center gap-gutter-xs h-10 px-gutter-md rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-lg hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-            Decks
-          </button>
-          <button id="prev-question" type="button" aria-label="Previous question" disabled
-                  class="inline-flex items-center justify-center h-10 w-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:hover:bg-transparent">
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-          </button>
-          <button id="next-question" type="button" aria-label="Next question" disabled
-                  class="inline-flex items-center justify-center h-10 w-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change disabled:opacity-40 disabled:hover:bg-transparent">
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
-          </button>
-          <button id="btn-theme" type="button" aria-label="Toggle dark mode" aria-pressed="false"
-                  class="inline-flex items-center justify-center h-10 w-10 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container dark:hover:bg-dark-surface-container transition-colors duration-state-change ease-state-change">
-            <span id="icon-dark" class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
-            <span id="icon-light" class="material-symbols-outlined" aria-hidden="true" hidden>light_mode</span>
-          </button>
-        </div>
-      </div>
-    </header>
 
     <main id="study-grid">
 
@@ -239,6 +210,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <a href="assets/schema.md">assets/schema.md</a>.
             </p>
             <div id="deck-list" class="deck-list" role="list"></div>
+            <label class="reset-row">
+              <input type="checkbox" id="reset-answers" checked>
+              <span>Reset saved answers <span class="reset-sub">— start this deck fresh, ignoring stored progress</span></span>
+            </label>
             <div id="dropzone" class="dropzone" role="button" tabindex="0"
                  aria-label="Drop a .json deck file here, or click to browse">
               <span class="material-symbols-outlined dropzone-icon" aria-hidden="true">file_download</span>
@@ -288,7 +263,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               <select id="topic-filter" aria-label="Filter by topic"></select>
               <select id="jump-list" aria-label="Jump to question"></select>
             </nav>
-            <p class="keyhint">Keyboard: <kbd>←</kbd>/<kbd>→</kbd> navigate · <kbd>A</kbd>–<kbd>D</kbd> or <kbd>1</kbd>–<kbd>9</kbd> pick option · <kbd>Enter</kbd> check/next · <kbd>R</kbd> reveal</p>
 
             <div id="score-panel" class="score-panel" hidden>
               <h2 class="score-heading">Deck complete</h2>
@@ -322,12 +296,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <!-- Split-pane review grid (shown once answered / revealed) -->
           <div id="answer-grid" class="review-grid" hidden>
 
-            <!-- Left sub-column: question stem echo + correct-answer callout & rationale -->
+            <!-- Left sub-column: correct-answer callout & rationale -->
             <div class="review-left">
-              <div class="stem-card">
-                <div id="answer-stem" class="stem-text"></div>
-              </div>
-
               <article id="answer-callout" class="answer-callout" data-status="correct">
                 <header class="answer-callout-header">
                   <div class="answer-callout-title">
@@ -344,7 +314,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </article>
             </div>
 
-            <!-- Right sub-column: distractor breakdown + next-question prompt -->
+            <!-- Right sub-column: distractor breakdown + next-card prompt -->
             <div class="review-right">
               <div id="distractor-block">
                 <h3 id="distractor-heading" class="distractor-heading">Why the other options are incorrect or less correct</h3>
@@ -371,26 +341,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <!-- Screen-reader announcements (question changes, check/reveal results). -->
   <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
-
-  <script id="theme-toggle">
-    (function () {
-      var btn = document.getElementById('btn-theme');
-      var iconDark = document.getElementById('icon-dark');
-      var iconLight = document.getElementById('icon-light');
-      function sync() {
-        var isDark = document.documentElement.classList.contains('dark');
-        btn.setAttribute('aria-pressed', String(isDark));
-        iconDark.hidden = isDark;
-        iconLight.hidden = !isDark;
-      }
-      btn.addEventListener('click', function () {
-        var isDark = document.documentElement.classList.toggle('dark');
-        try { localStorage.setItem('qanda-theme', isDark ? 'dark' : 'light'); } catch (e) {}
-        sync();
-      });
-      sync();
-    })();
-  </script>
 
   <!-- Embedded copy of the bundled decks (file:// fallback; see
        tests/make_bundled.mjs). Loaded before app.js. -->

@@ -229,6 +229,61 @@ function loadSaved() {
   catch (_) { return null; }
 }
 
+const RESET_KEY = LS_PREFIX + "reset";
+
+/* The deck picker's "Reset saved answers" checkbox: when checked, a deck loads
+ * fresh — stored records and position are ignored (and overwritten on the
+ * first answer). Persisted across sessions so the choice sticks. */
+function resetChecked() {
+  const box = $("reset-answers");
+  return Boolean(box && box.checked);
+}
+
+/* ------------------------------------------------- fit-to-page (no scroll)
+ * At >=1024px the shell is viewport-locked, so long prompts/rationales would
+ * otherwise scroll inside their pane. After every render, each visible pane's
+ * .pane-inner is zoomed down (bounded by FIT_MIN) until it fits the pane —
+ * text and cards shrink proportionally, everything stays on one page. Below
+ * the floor the pane falls back to internal scrolling. Below 1024px the page
+ * stacks and scrolls normally, so zoom is cleared. */
+const FIT_MIN = 0.6;
+
+function fitPane(pane) {
+  if (!pane || pane.hidden) return;
+  const inner = pane.querySelector(".pane-inner");
+  if (!inner) return;
+  inner.style.zoom = "";
+  if (!window.matchMedia("(min-width: 1024px)").matches) return;
+  if (inner.getBoundingClientRect().width === 0) return; /* display:none pane */
+  const avail = pane.clientHeight;
+  if (avail <= 0) return;
+  let z = 1;
+  for (let i = 0; i < 4; i++) {
+    const need = inner.getBoundingClientRect().height;
+    if (need <= avail + 0.5) break;
+    z = Math.max(FIT_MIN, z * (avail / need) * 0.99);
+    inner.style.zoom = z.toFixed(3);
+  }
+}
+
+let fitQueued = false;
+function fitPanes() {
+  if (fitQueued) return;
+  fitQueued = true;
+  requestAnimationFrame(() => {
+    fitQueued = false;
+    fitPane($("question-pane"));
+    fitPane($("answer-pane"));
+  });
+}
+
+let fitResizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(fitResizeTimer);
+  fitResizeTimer = setTimeout(fitPanes, 150);
+});
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitPanes());
+
 /* ------------------------------------------------------------- quiz logic */
 function filteredIndexes() {
   const topic = ($("topic-filter") && $("topic-filter").value) || "__all__";
@@ -314,9 +369,6 @@ function renderAnswerPane(q, rec) {
 
   empty.hidden = true;
   grid.hidden = false;
-
-  // Question stem echo (top of the left sub-column).
-  $("answer-stem").innerHTML = renderRichText(q.prompt);
 
   // Correct-answer callout.
   const callout = $("answer-callout");
@@ -416,10 +468,10 @@ function renderNextCard() {
 
 function renderQuestion() {
   buildJumpList();
-  $("prev-question").disabled = current === 0;
-  $("next-question").disabled = current >= order.length;
 
   if (current >= order.length) {
+    /* Deck-complete: single column — the score panel stands alone. */
+    $("study-grid").classList.remove("two-col");
     $("question-card").hidden = true;
     $("score-panel").hidden = false;
     const s = computeScore();
@@ -445,7 +497,10 @@ function renderQuestion() {
   answered = Boolean(rec);
   selectedLabel = rec && rec.selected != null ? rec.selected : null;
 
-  $("deck-title").textContent = deck.title;
+  /* Single column while the question is open; the answer pane appears beside
+     it (two columns) only once this question has been answered or revealed. */
+  $("study-grid").classList.toggle("two-col", answered);
+
   const pad2 = (n) => String(n).padStart(2, "0");
   const prog = `Q ${pad2(current + 1)} / ${pad2(order.length)}`;
   $("progress").textContent = prog;
@@ -526,6 +581,8 @@ function renderQuestion() {
   $("check-answer").hidden = answered;
   $("check-answer").disabled = hasOptions && !selectedLabel;
   $("reveal-answer").hidden = answered;
+
+  fitPanes();
 }
 
 function selectOption(label) {
@@ -559,7 +616,7 @@ function checkAnswer() {
   });
   renderQuestion();
   saveProgress();
-  $("next-question").focus();
+  $("next-inline").focus();
   announce(correct ? "Correct." : `Not quite. The answer is ${q.answer}.`);
 }
 
@@ -569,7 +626,7 @@ function revealAnswer() {
   records.set(q.id, { status: "revealed", selected: null, text: "" });
   renderQuestion();
   saveProgress();
-  $("next-question").focus();
+  $("next-inline").focus();
   announce(`Answer revealed: ${q.answer}.`);
 }
 
@@ -600,7 +657,7 @@ function loadDeckRaw(raw, key, displayName) {
   deckKey = key;
   records.clear();
 
-  const saved = loadSaved();
+  const saved = resetChecked() ? null : loadSaved();
   buildTopicFilter(saved && saved.topic);
   if (saved && saved.records && typeof saved.records === "object") {
     for (const [id, r] of Object.entries(saved.records)) {
@@ -671,11 +728,10 @@ function showError(sourceName, errors) {
   panel.hidden = false;
   $("setup-panel").hidden = false;
   $("quiz-panel").hidden = true;
-  $("back-to-decks").hidden = true;
+  $("study-grid").classList.remove("two-col");
   $("q-capsule").hidden = true;
   $("a-capsule").hidden = true;
-  $("prev-question").disabled = true;
-  $("next-question").disabled = true;
+  fitPanes();
 }
 
 async function buildDeckList() {
@@ -720,8 +776,26 @@ async function buildDeckList() {
 function showQuizPanel() {
   $("setup-panel").hidden = true;
   $("quiz-panel").hidden = false;
-  $("back-to-decks").hidden = false;
   renderQuestion();
+}
+
+/* Back to the deck picker (backtick shortcut — the toolbar is gone). */
+function showDecks() {
+  $("quiz-panel").hidden = true;
+  $("setup-panel").hidden = false;
+  $("error-panel").hidden = true;
+  $("study-grid").classList.remove("two-col");
+  $("progress").textContent = "";
+  $("a-progress").textContent = "";
+  $("q-capsule").hidden = true;
+  $("a-capsule").hidden = true;
+  fitPanes();
+}
+
+/* Dark mode without a header button: T toggles, choice persists. */
+function toggleTheme() {
+  const dark = document.documentElement.classList.toggle("dark");
+  try { localStorage.setItem("qanda-theme", dark ? "dark" : "light"); } catch (_) {}
 }
 
 function onGlobalKey(ev) {
@@ -731,6 +805,7 @@ function onGlobalKey(ev) {
   if (ev.key === "ArrowRight" && !typing) { go(1); return; }
   if (ev.key === "ArrowLeft" && !typing) { go(-1); return; }
   if (typing || tag === "select") return;
+  if (ev.key === "`") { showDecks(); return; }
   if (ev.key === "Enter") {
     if (!answered && current < order.length) checkAnswer();
     else if (current < order.length) go(1);
@@ -777,24 +852,24 @@ async function init() {
     ev.target.value = "";
   });
 
-  $("back-to-decks").addEventListener("click", () => {
-    $("quiz-panel").hidden = true;
-    $("setup-panel").hidden = false;
-    $("error-panel").hidden = true;
-    $("back-to-decks").hidden = true;
-    $("prev-question").disabled = true;
-    $("next-question").disabled = true;
-    $("deck-title").textContent = "QandA";
-    $("progress").textContent = "";
-    $("a-progress").textContent = "";
-    $("q-capsule").hidden = true;
-    $("a-capsule").hidden = true;
+  const resetBox = $("reset-answers");
+  try {
+    const v = localStorage.getItem(RESET_KEY);
+    if (v !== null) resetBox.checked = v === "1";
+  } catch (_) { /* storage blocked — keep the HTML default */ }
+  resetBox.addEventListener("change", () => {
+    try { localStorage.setItem(RESET_KEY, resetBox.checked ? "1" : "0"); } catch (_) {}
+  });
+
+  document.addEventListener("keydown", (ev) => {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    const tag = (ev.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    if (ev.key === "t" || ev.key === "T") toggleTheme();
   });
 
   $("check-answer").addEventListener("click", checkAnswer);
   $("reveal-answer").addEventListener("click", revealAnswer);
-  $("prev-question").addEventListener("click", () => go(-1));
-  $("next-question").addEventListener("click", () => go(1));
   $("jump-list").addEventListener("change", (ev) => {
     current = Number(ev.target.value);
     renderQuestion();
