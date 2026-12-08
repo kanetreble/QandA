@@ -173,26 +173,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <!--
     Study surface (MedPrep exam design):
       • Deck selection (#setup-panel) is a SINGLE column.
-      • Once a question is open, #question-pane (Exam Question) sits LEFT and
-        #answer-pane (Answer & Rationale) RIGHT — side by side at ≥1024px,
-        stacked below. Both panes auto-fit their content to the viewport
-        (no scrolling; see fitPanes in app.js).
+      • Once a question is open, #question-pane (Exam Question, with the
+        answer callout + rationale BELOW it) sits LEFT and #answer-pane
+        (distractor cards) RIGHT — side by side at ≥1024px, stacked below.
+        Boxes stretch to fill the screen and panes auto-fit their content
+        (no scrolling; see fitPanes in app.js). The single metadata capsule
+        sits at the BOTTOM of the page.
     Geometry lives in assets/css/shell.css; component styling lives in
     assets/css/style.css, themed from the token palette above.
   -->
   <div id="app-shell">
-
-    <!-- Single metadata capsule, centred at the top of the page in every
-         state (question, answered, slide, deck-complete). -->
-    <div id="capsule-bar" hidden>
-      <div class="meta-capsule">
-        <span id="capsule-topic" class="cap-topic"></span>
-        <span id="capsule-dot" class="cap-dot" aria-hidden="true">·</span>
-        <span class="cap-badge">
-          <span id="capsule-progress" class="cap-badge-text"></span>
-        </span>
-      </div>
-    </div>
 
     <main id="study-grid">
 
@@ -278,6 +268,23 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <div id="q-feedback" class="q-feedback" hidden></div>
 
+            <!-- Answer callout: correct answer + rationale, directly BELOW
+                 the question card (left pane). -->
+            <article id="answer-callout" class="answer-callout" data-status="correct" hidden>
+              <header class="answer-callout-header">
+                <div class="answer-callout-title">
+                  <span id="answer-letter" class="answer-letter"></span>
+                  <h3 id="answer-text" class="answer-answer-text"></h3>
+                </div>
+                <span id="answer-badge" class="answer-badge" data-status="correct">
+                  <span id="answer-badge-icon" class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                  <span id="answer-badge-text"></span>
+                </span>
+              </header>
+              <div id="q-rationale" class="callout-rationale"></div>
+              <p id="q-source" class="q-source" hidden></p>
+            </article>
+
             <div id="score-panel" class="score-panel" hidden>
               <h2 class="score-heading">Deck complete</h2>
               <p id="score-summary" class="score-summary"></p>
@@ -290,58 +297,30 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       <!-- ============ RIGHT COLUMN — ANSWER & RATIONALE ============ -->
       <section id="answer-pane" aria-labelledby="answer-pane-title">
         <div class="pane-inner">
-          <h2 id="answer-pane-title" class="sr-only">Answer and rationale</h2>
+          <h2 id="answer-pane-title" class="sr-only">Why the other options are incorrect or less correct</h2>
 
-          <!-- Empty state: shown before answering (and on the deck-complete screen) -->
-          <div id="answer-empty" class="answer-empty">
-            <span class="material-symbols-outlined answer-empty-icon" aria-hidden="true">lightbulb</span>
-            <p id="answer-empty-text">Answer the question and press <strong>Check answer</strong> (or <strong>Reveal answer</strong>) — the rationale appears here. Press <kbd>R</kbd> at any time to reset the question.</p>
-          </div>
-
-          <!-- Split-pane review grid (shown once answered / revealed) -->
-          <div id="answer-grid" class="review-grid" hidden>
-
-            <!-- Left sub-column: correct-answer callout & rationale -->
-            <div class="review-left">
-              <article id="answer-callout" class="answer-callout" data-status="correct">
-                <header class="answer-callout-header">
-                  <div class="answer-callout-title">
-                    <span id="answer-letter" class="answer-letter"></span>
-                    <h3 id="answer-text" class="answer-answer-text"></h3>
-                  </div>
-                  <span id="answer-badge" class="answer-badge" data-status="correct">
-                    <span id="answer-badge-icon" class="material-symbols-outlined" aria-hidden="true">check_circle</span>
-                    <span id="answer-badge-text"></span>
-                  </span>
-                </header>
-                <div id="q-rationale" class="callout-rationale"></div>
-                <p id="q-source" class="q-source" hidden></p>
-              </article>
-            </div>
-
-            <!-- Right sub-column: distractor breakdown + next-card prompt -->
-            <div class="review-right">
-              <div id="distractor-block">
-                <h3 id="distractor-heading" class="distractor-heading">Why the other options are incorrect or less correct</h3>
-                <div id="distractor-list" class="distractor-list"></div>
-              </div>
-
-              <article id="next-card" class="next-card">
-                <div class="next-card-text">
-                  <h3 id="next-title" class="next-title"></h3>
-                  <p id="next-sub" class="next-sub"></p>
-                </div>
-                <button id="next-inline" class="btn btn-primary next-btn" type="button">
-                  <span id="next-btn-text">Next Question</span>
-                  <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
-                </button>
-              </article>
-            </div>
-
+          <!-- Distractor breakdown (right pane, shown once answered). The
+               correct answer + rationale live in the LEFT pane, below the
+               question card. -->
+          <div id="distractor-block" hidden>
+            <h3 id="distractor-heading" class="distractor-heading">Why the other options are incorrect or less correct</h3>
+            <div id="distractor-list" class="distractor-list"></div>
           </div>
         </div>
       </section>
     </main>
+
+    <!-- Single metadata capsule, centred at the BOTTOM of the page in every
+         state (question, answered, slide, deck-complete). -->
+    <div id="capsule-bar" hidden>
+      <div class="meta-capsule">
+        <span id="capsule-topic" class="cap-topic"></span>
+        <span id="capsule-dot" class="cap-dot" aria-hidden="true">·</span>
+        <span class="cap-badge">
+          <span id="capsule-progress" class="cap-badge-text"></span>
+        </span>
+      </div>
+    </div>
   </div>
 
   <!-- Screen-reader announcements (question changes, check/reveal results). -->

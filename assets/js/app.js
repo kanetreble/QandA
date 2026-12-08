@@ -321,7 +321,7 @@ function announce(msg) {
   if (el) el.textContent = msg;
 }
 
-/* The single metadata capsule, centred at the top of the page in every
+/* The single metadata capsule, centred at the BOTTOM of the page in every
  * state (question, answered, slide, deck-complete). One capsule per page —
  * the old per-pane duplicates were removed. */
 function setCapsule(topic, labelText) {
@@ -332,24 +332,20 @@ function setCapsule(topic, labelText) {
 }
 function hideCapsule() { $("capsule-bar").hidden = true; }
 
+/* The answer callout (correct answer + rationale) sits directly BELOW the
+ * question card in the left pane; the right pane holds the distractor
+ * cards. Both are hidden while the question is unanswered. */
 function renderAnswerPane(q, rec) {
-  const empty = $("answer-empty");
-  const emptyText = $("answer-empty-text");
-  const grid = $("answer-grid");
+  const callout = $("answer-callout");
+  const block = $("distractor-block");
 
   if (!rec) {
-    empty.hidden = false;
-    emptyText.innerHTML =
-      'Answer the question and press <strong>Check answer</strong> (or <strong>Reveal answer</strong>) — the rationale appears here. Press <kbd>R</kbd> at any time to reset the question.';
-    grid.hidden = true;
+    callout.hidden = true;
+    block.hidden = true;
     return;
   }
 
-  empty.hidden = true;
-  grid.hidden = false;
-
-  // Correct-answer callout.
-  const callout = $("answer-callout");
+  callout.hidden = false;
   callout.dataset.status = rec.status;
   const badge = $("answer-badge");
   badge.dataset.status = rec.status;
@@ -378,9 +374,6 @@ function renderAnswerPane(q, rec) {
   // learner picked (on a wrong answer) is flagged "Your pick"; others
   // "Incorrect". Per-option explanations come from the optional `note` field.
   renderDistractors(q, rec);
-
-  // Next-question prompt card.
-  renderNextCard();
 }
 
 function renderDistractors(q, rec) {
@@ -447,6 +440,8 @@ function renderSlide(q) {
   $("q-feedback").hidden = true;
   $("check-answer").hidden = true;
   $("reveal-answer").hidden = true;
+  $("answer-callout").hidden = true;
+  $("distractor-block").hidden = true;
   const card = $("slide-card");
   card.classList.toggle("has-image", Boolean(q.image));
   const title = $("slide-title");
@@ -472,27 +467,6 @@ function renderSlide(q) {
   fitPanes();
 }
 
-function renderNextCard() {
-  const isLast = current >= order.length - 1;
-  const pad2 = (n) => String(n).padStart(2, "0");
-  if (isLast) {
-    $("next-title").textContent = "That was the last question.";
-    $("next-sub").textContent = "See your deck summary.";
-    $("next-btn-text").textContent = "See results";
-  } else {
-    const nextQ = deck.questions[order[current + 1]];
-    if (nextQ.type === "slide") {
-      $("next-title").textContent = nextQ.title ? `Next: ${nextQ.title}` : `Ready for Slide ${pad2(current + 2)}?`;
-      $("next-sub").textContent = `Slide ${pad2(current + 2)} of ${pad2(order.length)}${nextQ.topic ? " · " + nextQ.topic : ""}`;
-      $("next-btn-text").textContent = "Next";
-    } else {
-      $("next-title").textContent = `Ready for Question ${pad2(current + 2)}?`;
-      $("next-sub").textContent = `Next: ${nextQ.topic}`;
-      $("next-btn-text").textContent = "Next Question";
-    }
-  }
-}
-
 function renderQuestion() {
   if (current >= order.length) {
     /* Deck-complete: single column — the score panel stands alone. */
@@ -504,13 +478,11 @@ function renderQuestion() {
     $("score-summary").textContent =
       `You answered ${s.correct} of ${s.attempted} questions correctly.` +
       (s.revealed ? ` ${s.revealed} revealed without answering.` : "");
-    $("answer-grid").hidden = true;
-    $("answer-empty").hidden = false;
+    $("answer-callout").hidden = true;
+    $("distractor-block").hidden = true;
     const lastQ = deck.questions[order[order.length - 1]];
     setCapsule(lastQ && lastQ.topic,
       `Q ${String(order.length).padStart(2, "0")} / ${String(order.length).padStart(2, "0")}`);
-    $("answer-empty-text").textContent =
-      "Deck complete — restart the deck or navigate back with ←.";
     announce("Deck complete. " + $("score-summary").textContent);
     return;
   }
@@ -524,9 +496,13 @@ function renderQuestion() {
   answered = Boolean(rec);
   selectedLabel = rec && rec.selected != null ? rec.selected : null;
 
-  /* Single column while the question is open; the answer pane appears beside
-     it (two columns) only once this question has been answered or revealed. */
-  $("study-grid").classList.toggle("two-col", answered);
+  /* Single column while the question is open. Answered MC questions get the
+     two-column layout — distractor cards beside the question — but only when
+     there ARE distractors; free-text answers keep the callout single-column
+     below the question. */
+  const hasDistractors =
+    Array.isArray(q.options) && q.options.some((o) => o.label !== q.answer);
+  $("study-grid").classList.toggle("two-col", answered && hasDistractors);
 
   const pad2 = (n) => String(n).padStart(2, "0");
   setCapsule(q.topic, `Q ${pad2(current + 1)} / ${pad2(order.length)}`);
@@ -637,7 +613,6 @@ function checkAnswer() {
   });
   renderQuestion();
   saveProgress();
-  $("next-inline").focus();
   announce(correct ? "Correct." : `Not quite. The answer is ${q.answer}.`);
 }
 
@@ -647,7 +622,6 @@ function revealAnswer() {
   records.set(q.id, { status: "revealed", selected: null, text: "" });
   renderQuestion();
   saveProgress();
-  $("next-inline").focus();
   announce(`Answer revealed: ${q.answer}.`);
 }
 
@@ -838,21 +812,19 @@ function onGlobalKey(ev) {
   if (ev.key === "`") { showDecks(); return; }
   if (ev.key === "Enter") {
     /* Enter #1 checks/reveals the answer and STAYS on the question; Enter
-       #2 (or the focused Next Question button, which checkAnswer focuses)
-       advances. preventDefault stops the native button activation of the
-       focused control from acting on the same keypress; a focused
-       next-inline / reveal-answer button handles its own Enter via click. */
+       #2 advances. Navigation is otherwise the keyboard's job (←/→) — the
+       old "Ready for Question xx" card is gone. preventDefault stops the
+       native activation of whatever control still has focus (option buttons,
+       Check answer) from acting on the same keypress; a focused
+       reveal-answer button handles its own Enter via click. */
     if (ev.target.id === "reveal-answer") return;  // its own click reveals
+    ev.preventDefault();
     if (!answered && current < order.length) {
-      /* Focused on the Next button but this question is still unanswered
-         (e.g. focus left over from the previous one): check, don't skip.
-         preventDefault cancels the button's native activation click. */
-      ev.preventDefault();
-      if (currentIsSlide()) go(1);   // slides have nothing to check — just advance
+      /* Slides have nothing to check — Enter just advances. */
+      if (currentIsSlide()) go(1);
       else checkAnswer();
       return;
     }
-    if (ev.target.id === "next-inline") return;    // answered: click advances
     if (current < order.length) go(1);
     return;
   }
@@ -916,7 +888,6 @@ async function init() {
   $("check-answer").addEventListener("click", checkAnswer);
   $("reveal-answer").addEventListener("click", revealAnswer);
   $("restart-quiz").addEventListener("click", restartDeck);
-  $("next-inline").addEventListener("click", () => go(1));
   $("freetext-answer").addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && !ev.isComposing) {
       if (answered) go(1); else checkAnswer();

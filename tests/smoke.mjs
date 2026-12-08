@@ -29,6 +29,8 @@ for (const needle of [
   'assets/css/style.css',
   'id="question-pane"',
   'id="answer-pane"',
+  'id="answer-callout"',
+  'id="distractor-block"',
   "localStorage.getItem('qanda-theme')",
   'id="tailwind-config"',
   'assets/vendor/tailwind.js',
@@ -48,7 +50,7 @@ if (/Answer &amp; Rationale — MedPrep/.test(html) || /4AT/.test(html)) {
   ok("no placeholder content");
 }
 /* Simplification pass: toolbar, keyhint and stem echo must stay removed. */
-for (const gone of ["back-to-decks", "keyhint", "answer-stem", "btn-theme", "prev-question", "next-question", "topic-filter", "jump-list", "quiz-nav", 'id="q-capsule"', 'id="a-capsule"', 'id="q-topic"', 'id="a-topic"', 'id="a-progress"']) {
+for (const gone of ["back-to-decks", "keyhint", "answer-stem", "btn-theme", "prev-question", "next-question", "topic-filter", "jump-list", "quiz-nav", 'id="q-capsule"', 'id="a-capsule"', 'id="q-topic"', 'id="a-topic"', 'id="a-progress"', 'id="next-card"', 'id="next-inline"', 'id="next-title"', 'id="answer-empty"', 'id="answer-grid"', 'class="review-grid"']) {
   if (html.includes(gone)) bad("index.html still contains removed: " + gone);
   else ok("index.html free of: " + gone);
 }
@@ -136,6 +138,9 @@ for (const needle of [
   "min-width: 1024px",
   "overflow-y: auto",                 // fit-floor safety net
   "overscroll-behavior",
+  "min-height: 100%",                 // dynamic box sizing: boxes fill the pane
+  "#question-card {",                 // ...question card stretches into free space
+  "#capsule-bar",                     // single capsule bar (now at the bottom)
 ]) {
   if (shell.includes(needle)) ok("shell.css contains: " + needle);
   else bad("shell.css missing: " + needle);
@@ -144,6 +149,8 @@ for (const needle of ["fitPanes", "FIT_MIN", 'ev.key === "`"', "function resetQu
   if (app.includes(needle)) ok("app.js contains: " + needle);
   else bad("app.js missing: " + needle);
 }
+if (app.includes("next-inline")) bad("app.js still references next-inline");
+else ok("app.js free of next-inline");
 
 // ------------------------------------------------------- 6. offline assets
 console.log("offline assets");

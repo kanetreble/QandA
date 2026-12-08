@@ -196,7 +196,7 @@ body.dragging::after {
 .q-prompt strong { font-weight: 700; }
 
 .exam-helper {
-  color: var(--muted); font-size: 0.92rem; line-height: 1.55;
+  color: var(--muted); font-size: 1rem; line-height: 1.55;  /* consistent body size */
 }
 .exam-helper strong { color: var(--ink); }
 
@@ -291,32 +291,6 @@ body.dragging::after {
 .score-summary { color: var(--muted); margin-bottom: 1rem; }
 
 /* ------------------------------------------------------ answer & rationale */
-.answer-empty {
-  border: 2px dashed var(--border); border-radius: 16px;
-  padding: 2.5rem 1.5rem; text-align: center;
-  color: var(--muted); display: flex; flex-direction: column;
-  align-items: center; gap: 0.75rem;
-}
-.answer-empty-icon { font-size: 2rem; color: var(--accent); }
-.answer-empty kbd {
-  font: 0.8em "PT Mono", ui-monospace, monospace;
-  background: var(--surface); color: var(--ink);
-  border: 1px solid var(--border); border-bottom-width: 2px;
-  border-radius: 4px; padding: 0.05rem 0.3rem;
-}
-
-/* Split review grid: callout+rationale (left) vs distractors+next (right). */
-.review-grid {
-  display: grid; grid-template-columns: 1fr;
-  gap: 24px; align-items: start;
-}
-@container (min-width: 700px) {
-  .review-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-}
-.review-left, .review-right {
-  display: flex; flex-direction: column; gap: 24px; min-width: 0;
-}
-
 .answer-callout {
   border-radius: 12px; padding: 24px;
   background: var(--ok-container); color: var(--ok-ink);
@@ -413,29 +387,8 @@ body.dragging::after {
   background: var(--bad-container); color: var(--bad-ink); flex: 0 0 auto;
 }
 .opt-badge .material-symbols-outlined { font-size: 14px; }
-.distractor-note { color: var(--muted); font-size: 0.92rem; line-height: 1.55; }
+.distractor-note { color: var(--muted); font-size: 1rem; line-height: 1.55; }  /* consistent body size */
 .distractor-note p { margin: 0.35em 0 0; }
-
-/* ------------------------------------------------------- next-question card */
-.next-card {
-  background: var(--surface);
-  border: 1px solid var(--border); border-radius: 12px;
-  padding: 20px 24px;
-  display: flex; flex-direction: column; gap: 16px;
-}
-@container (min-width: 560px) {
-  .next-card { flex-direction: row; align-items: center; justify-content: space-between; }
-}
-.next-card-text { min-width: 0; }
-.next-title {
-  font-family: "Archivo", sans-serif; font-weight: 600;
-  font-size: 1.05rem; color: var(--ink);
-}
-.next-sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
-.next-btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 10px 22px; flex: 0 0 auto;
-}
 
 /* ------------------------------------------------------------ slide cards
  * "Slide" pages: written content, no question. No picture → single column;
@@ -467,7 +420,7 @@ body.dragging::after {
   padding-bottom: 14px; margin: 0 0 16px;
   border-bottom: 2px solid var(--accent);
 }
-.slide-content { font-size: 1.02rem; line-height: 1.65; color: var(--ink); }
+.slide-content { font-size: 1rem; line-height: 1.65; color: var(--ink); }  /* consistent body size */
 .slide-content p { margin: 0 0 0.7em; }
 .slide-content p:last-child { margin-bottom: 0; }
 .slide-content ul { margin: 0 0 0.7em; padding-left: 1.4em; }

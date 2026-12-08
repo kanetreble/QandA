@@ -87,8 +87,8 @@ Run through this script in **Chrome and Edge** at **360px, 768px and
 | # | Step | Expected |
 |---|------|----------|
 | 1 | Open the page | Deck list shows both bundled decks; no console errors |
-| 2 | Click "MedPrep Clinical Sample Deck" | Single-column study surface opens; ONE centred capsule shows topic + `Q 01 / 09`; no header or toolbar |
-| 3 | Pick an option, press **Check answer** (or **Enter**) | Option marks correct/wrong; feedback line; answer pane shows the callout (letter + answer + status badge), rationale with source, distractor cards with per-option notes, and the next-question card. Pressing **Enter** again moves to the next question (not the same keypress) |
+| 2 | Click "MedPrep Clinical Sample Deck" | Single-column study surface opens; ONE centred capsule at the **bottom** of the page shows topic + `Q 01 / 09`; no header or toolbar |
+| 3 | Pick an option, press **Check answer** (or **Enter**) | Option marks correct/wrong; feedback line; the callout (letter + answer + status badge) with rationale and source appears **directly below the question** in the left pane; distractor cards with per-option notes fill the right pane. No next-question card — `→`/Enter navigate. Pressing **Enter** again moves to the next question (not the same keypress) |
 | 4 | Click **Reveal answer** on an unanswered question, then press **R** | "Revealed" state with warning-colour callout; **R** then resets the question to unanswered (record cleared, single column) |
 | 5 | Navigate with `←`/`→` | Counter updates; answered state persists per question |
 | 6 | Answer all 9 questions, reach the score panel | Score summary correct; "Restart deck" resets |
@@ -112,10 +112,14 @@ whether reload opens fresh (checked, default) or resumes progress (unchecked).
   ~equal width; the page never scrolls — each pane's content is dynamically
   scaled to fit (floor 0.6; below that a pane scrolls internally at ~70ch
   measure).
+- **Boxes fill the screen** (≥1024px): the question card stretches into the
+  free space (content vertically centred) and the distractor cards grow to
+  fill the right pane — no dead space under short content.
 - <1024px: the columns stack and the page scrolls normally.
 - No horizontal overflow at 360px.
 - **One capsule per page**: exactly one visible metadata capsule, centred at
-  the top, in every state (question / answered / slide / deck-complete).
+  the **bottom** of the page, in every state (question / answered / slide /
+  deck-complete).
 - **Slides**: text-only slides are single column; picture slides split
   two-column (content | picture) at ≥640px card width; `Slide n / N` in the
   capsule; Enter/`→` navigate; `R` is a no-op on slides.

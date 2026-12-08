@@ -6,7 +6,7 @@ the rationale — no build step, no install, no account.
 
 ![Deck picker](docs/screenshots/deck-picker.png)
 
-![A question answered, with the rationale in the answer pane](docs/screenshots/quiz-answered.png)
+![A question answered: callout with rationale below the question, distractor cards in the right pane](docs/screenshots/quiz-answered.png)
 
 ## Layout
 
@@ -16,42 +16,45 @@ design):
 - **Deck picker & open question — one column.** The question takes the full
   width; there is no header, no toolbar, and no second column.
 - **Answered → two columns.** The moment a question is checked or revealed,
-  the **Answer & Rationale** pane appears beside the **Exam Question** pane
-  (each ~50% of the viewport at ≥1024px). Navigate to an unanswered question
-  and it collapses back to one column.
-- **Everything fits on one page.** At ≥1024px the shell is viewport-locked and
-  each pane's content is dynamically scaled down (bounded at 60%) so prompts,
-  options, rationales and distractor cards display without scrolling. Only
-  when content hits that floor does a pane scroll internally. Below 1024px the
-  columns stack and the page scrolls normally.
-- **One metadata capsule, centred at the top of the page** — a topic badge
-  plus the position (`Q n / N`, or `Slide n / N` on slides). A single capsule
-  per page in every state; the old per-pane duplicate is gone.
+  the **Answer & Rationale** callout (letter, answer, verdict badge,
+  rationale, source) appears **directly below the question** in the left
+  pane, and the **distractor cards** (one per incorrect option, each with
+  its own explanation) fill the right pane. Free-text answers and unanswered
+  questions stay single column.
+- **Everything fits on one page — and fills it.** At ≥1024px the shell is
+  viewport-locked: boxes **stretch to fill the screen** (the question card
+  and distractor cards grow into the free space, content vertically
+  centred) and content is dynamically scaled down (bounded at 60%) when it
+  overflows, so prompts, options, rationales and distractor cards display
+  without scrolling. Only when content hits that floor does a pane scroll
+  internally. Below 1024px the columns stack and the page scrolls normally.
+- **One metadata capsule, centred at the bottom of the page** — a topic
+  badge plus the position (`Q n / N`, or `Slide n / N` on slides). A single
+  capsule per page in every state; the old per-pane duplicate is gone.
 - **Slide pages.** Decks can mix in slides — written-content pages with no
   question. With a picture the slide card splits into two columns (content |
   picture); without one it stays single column. Slides share the same
   navigation, capsule and fit-to-page scaling. See the **Slides demo** deck.
 - **Enter checks first, advances second.** Enter on an unanswered question
-  reveals the answer and stays put; the next Enter (or the focused Next
-  Question button) moves on.
+  reveals the answer and stays put; the next Enter moves on. Navigation is
+  the keyboard's job (`←`/`→`) — there is no on-screen Next button.
 
 ```
-              ┌─────────────────────────────┐
-              │   Cardiology · Q 01 / 09    │   ← ONE centred capsule
-              └─────────────────────────────┘
  deck picker / open question            answered (≥1024px)
 ┌────────────────────────────┐   ┌──────────────┬──────────────────┐
 │  ┌──────────────────────┐  │   │ ┌──────────┐ │ ┌──────────────┐ │
-│  │ exam card            │   │  │ │exam card │ │ │ ✓ Correct —  │ │
-│  │  prompt + options    │   │  │ │(marked)  │ │ │ A. Acute…    │ │
-│  │  [Check answer]      │   │  │ ├──────────┤ │ │ rationale    │ │
-│  └──────────────────────┘  │   │ │ ←/→ nav  │ │ │ + source     │ │
-│  R resets · ←→ navigate    │   │ └──────────┘ │ ├──────────────┤ │
-│                            │   │              │ │ distractors  │ │
-│      ONE column            │   │              │ │ + next card  │ │
-└────────────────────────────┘   └──────────────┴─┴──────────────┘
-                                 TWO columns, fit to the page
-                                (no scrolling; content auto-scales)
+│  │ exam card            │  │   │ │exam card │ │ │ B ⊗ embolism │ │
+│  │  prompt + options    │  │   │ │(marked)  │ │ │ C ⊗ dissec…  │ │
+│  │  [Check answer]      │  │   │ ├──────────┤ │ │ D ⊗ pericard │ │
+│  └──────────────────────┘  │   │ │✓ Correct │ │ │ + notes      │ │
+│  R resets · ←→ navigate    │   │ │A. Acute… │ │ └──────────────┘ │
+│                            │   │ │rationale │ │                   │
+│      ONE column            │   │ └──────────┘ │                   │
+└────────────────────────────┘   └──────────────┴──────────────────┘
+              ┌─────────────────────────────┐
+              │   Cardiology · Q 01 / 09    │   ← ONE capsule, at the BOTTOM
+              └─────────────────────────────┘
+        boxes stretch to fill the screen; content auto-scales if it overflows
 ```
 
 Keyboard: <code>`</code> returns to the deck picker, <kbd>T</kbd> toggles dark
@@ -135,7 +138,8 @@ Press <kbd>`</kbd> (backtick) at any time to return to the deck picker.
 
 - Click an option (or type a free-text answer), then press **Check answer**.
   The correct option is highlighted green, a wrong pick red, and the verdict
-  appears in the answer pane.
+  callout — answer, rationale and source — appears directly below the
+  question, with one distractor card per incorrect option beside it.
 - Click **Reveal answer** to skip — the answer and rationale show, and the
   question is marked *revealed* (◐) rather than wrong.
 - Press <kbd>R</kbd> to **reset the current question** — its record is
@@ -222,8 +226,8 @@ Field meanings:
 | `prompt` | yes | The question. Supports mini-markdown (`**bold**`, `*italic*`, `` `code` ``, `- lists`, tables, headings, images) and a few inline HTML tags. |
 | `options` | no | `{label, text}` pairs for multiple choice. Omit for free-text questions. Labels ≤ 8 chars, unique. |
 | `answer` | yes | For MC: the **`label`** of the correct option (case-sensitive, not the text). For free-text: the expected answer; `/` or `or` separates accepted alternatives. |
-| `rationale` | no | Explanation shown in the answer pane after answering. Same rich-text rules; `\n\n` for new paragraphs. Strongly recommended. |
-| `options[].note` | no | Per-option explanation on the distractor card in the answer pane — why that option is incorrect or less correct. Same rich-text rules. |
+| `rationale` | no | Explanation shown in the callout below the question after answering. Same rich-text rules; `\n\n` for new paragraphs. Strongly recommended. |
+| `options[].note` | no | Per-option explanation on its distractor card in the right pane — why that option is incorrect or less correct. Same rich-text rules. |
 | `difficulty` | no | `"easy"`, `"medium"` or `"hard"` — shown as a badge. |
 | `tags` | no | Free-form keywords. |
 | `source` | no | Citation shown under the rationale. |
