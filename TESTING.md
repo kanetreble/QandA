@@ -88,7 +88,7 @@ Run through this script in **Chrome and Edge** at **360px, 768px and
 |---|------|----------|
 | 1 | Open the page | Deck list shows both bundled decks; no console errors |
 | 2 | Click "MedPrep Clinical Sample Deck" | Single-column study surface opens; capsules show topic + `Q 01 / 09`; no header or toolbar |
-| 3 | Pick an option, press **Check answer** | Option marks correct/wrong; feedback line; answer pane shows the callout (letter + answer + status badge), rationale with source, distractor cards with per-option notes, and the next-question card |
+| 3 | Pick an option, press **Check answer** (or **Enter**) | Option marks correct/wrong; feedback line; answer pane shows the callout (letter + answer + status badge), rationale with source, distractor cards with per-option notes, and the next-question card. Pressing **Enter** again moves to the next question (not the same keypress) |
 | 4 | Click **Reveal answer** on an unanswered question, then press **R** | "Revealed" state with warning-colour callout; **R** then resets the question to unanswered (record cleared, single column) |
 | 5 | Navigate with `←`/`→` | Counter updates; answered state persists per question |
 | 6 | Answer all 9 questions, reach the score panel | Score summary correct; "Restart deck" resets |

@@ -767,8 +767,22 @@ function onGlobalKey(ev) {
   if (typing || tag === "select") return;
   if (ev.key === "`") { showDecks(); return; }
   if (ev.key === "Enter") {
-    if (!answered && current < order.length) checkAnswer();
-    else if (current < order.length) go(1);
+    /* Enter #1 checks/reveals the answer and STAYS on the question; Enter
+       #2 (or the focused Next Question button, which checkAnswer focuses)
+       advances. preventDefault stops the native button activation of the
+       focused control from acting on the same keypress; a focused
+       next-inline / reveal-answer button handles its own Enter via click. */
+    if (ev.target.id === "reveal-answer") return;  // its own click reveals
+    if (!answered && current < order.length) {
+      /* Focused on the Next button but this question is still unanswered
+         (e.g. focus left over from the previous one): check, don't skip.
+         preventDefault cancels the button's native activation click. */
+      ev.preventDefault();
+      checkAnswer();
+      return;
+    }
+    if (ev.target.id === "next-inline") return;    // answered: click advances
+    if (current < order.length) go(1);
     return;
   }
   if (ev.key.toLowerCase() === "r") { resetQuestion(); return; }

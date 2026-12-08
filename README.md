@@ -140,7 +140,7 @@ Press <kbd>`</kbd> (backtick) at any time to return to the deck picker.
   | `←` / `→` | previous / next question |
   | `A`–`Z` | select the option with that label |
   | `1`–`9` | select the 1st–9th option |
-  | `Enter` | check answer, then go to the next question |
+  | `Enter` | check/reveal the answer; press again to move to the next question |
   | `R` | reset the current question (clear it and try again) |
   | `` ` `` (backtick) | back to the deck picker |
   | `T` | toggle dark / light mode |
