@@ -26,9 +26,10 @@ design):
   card or slide) never falls below **70% of the pane** and never exceeds
   **90%**, and is **vertically centred** in the pane (dead space splits
   above and below instead of pooling at the bottom). The text is dynamically
-  scaled to fill the box: **up** (capped at 1.35×) when content is short,
-  **down** (floored at 0.6×) when it overflows — content stays **top-aligned
-  inside** the box. Below 1024px the columns stack and the page scrolls
+  scaled to fill the box: **up** (to a 3× sanity cap) when content is
+  short — the text fills the box instead of sitting small inside it — and
+  **down** (floored at 0.6×) when it overflows. Content stays top-aligned
+  inside the box. Below 1024px the columns stack and the page scrolls
   normally.
 - **Adaptive option layout.** Short one-line options beside a long stem
   would leave the options column mostly empty, so they move **below the

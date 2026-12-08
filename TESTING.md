@@ -115,8 +115,9 @@ whether reload opens fresh (checked, default) or resumes progress (unchecked).
 - **The 70–90% rule** (≥1024px): the primary box (question card / slide)
   measures **exactly ≥70% of the pane** and is **vertically centred** (equal
   top/bottom gaps); content is **top-aligned inside** the box. Text scales
-  up (cap 1.35×, target ~78% fill) or down (floor 0.6×). Answered groups
-  keep natural heights and centre as a group. Below 1024px: no inline box
+  up (target ~80% fill; 3× sanity cap — text fills the box, never sits
+  small inside a big empty one) or down (floor 0.6×). Answered groups keep
+  natural heights and centre as a group. Below 1024px: no inline box
   heights, page stacks and scrolls.
 - **Adaptive options**: short options (≤48 chars, stem ≥2× longer) stack
   below the prompt in a two-column grid (`.opts-stacked` on the card);
