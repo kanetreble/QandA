@@ -263,15 +263,32 @@ function resetChecked() {
  * when short content would only partly fill the pane — text grows to fill
  * the space instead of leaving the box empty. Below 1024px the page stacks
  * and scrolls normally, so zoom is cleared. */
-const FIT_MIN = 0.6;   /* scale-down floor: below this the pane scrolls */
-const FIT_MAX = 1.35;  /* scale-up cap: text never grows past this */
-const FIT_FILL = 0.78; /* scale-up target: content fills ~78% of the pane */
+const FIT_MIN = 0.6;      /* scale-down floor: below this the pane scrolls */
+const FIT_MAX = 1.35;     /* scale-up cap: text never grows past this */
+const FIT_FILL = 0.78;    /* scale-up target: content fills ~78% of the pane */
+const BOX_FILL_MIN = 0.7; /* the 70-90% rule: minimum box height */
+const BOX_FILL_MAX = 0.9; /* ...and the cap — a box never fills the pane */
+
+/* The pane's primary box: the visible slide, or an UNANSWERED question
+ * card. Answered questions carry the callout as well — there the natural
+ * heights + zoom already fill the pane, so no floor is applied (the group
+ * is still vertically centred by the pane's flex layout). */
+function primaryBox(inner) {
+  const visible = [...inner.querySelectorAll("#slide-card, #question-card")]
+    .filter((c) => !c.hidden);
+  if (visible.length !== 1) return null;
+  const box = visible[0];
+  if (box.id === "question-card" && answered) return null;
+  return box;
+}
 
 function fitPane(pane) {
   if (!pane || pane.hidden) return;
   const inner = pane.querySelector(".pane-inner");
   if (!inner) return;
   inner.style.zoom = "";
+  const cards = [...inner.querySelectorAll("#slide-card, #question-card")];
+  cards.forEach((c) => { c.style.minHeight = ""; c.style.maxHeight = ""; });
   if (!window.matchMedia("(min-width: 1024px)").matches) return;
   if (inner.getBoundingClientRect().width === 0) return; /* display:none pane */
   const avail = pane.clientHeight;
@@ -290,6 +307,15 @@ function fitPane(pane) {
     /* too short — scale the text UP so the box fills the screen */
     z = Math.min(FIT_MAX, (avail * FIT_FILL) / need0);
     inner.style.zoom = z.toFixed(3);
+  }
+  /* 70-90% rule: the primary box never falls below 70% of the pane and
+   * never exceeds 90%. Heights are divided by z because CSS zoom scales
+   * them — the rendered box lands on the rule either way. Content stays
+   * TOP-ALIGNED inside the box; the pane's flex layout centres it. */
+  const box = primaryBox(inner);
+  if (box) {
+    box.style.minHeight = Math.round((avail * BOX_FILL_MIN) / z) + "px";
+    box.style.maxHeight = Math.round((avail * BOX_FILL_MAX) / z) + "px";
   }
 }
 

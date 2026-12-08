@@ -202,6 +202,10 @@ body.dragging::after {
 
 .exam-choices { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 
+/* Safety net: if the 90% box cap ever clips long content, the card
+   scrolls internally instead of overflowing its border. */
+.exam-card, .slide-card { overflow-y: auto; }
+
 /* Stacked options: when the options are short one-liners, the side-by-side
    grid would leave the options column mostly empty — app.js adds
    .opts-stacked and the options move BELOW the prompt into a two-column

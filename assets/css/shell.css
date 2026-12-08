@@ -49,11 +49,11 @@ body {
 }
 
 /* ------------------------------------------------------------------ */
-/* BOX SIZING — boxes take their CONTENT's natural height (never stretch
- * into empty space); fitPanes() scales the text up (FIT_MAX) or down
- * (FIT_MIN) so a box fills ~78% of its pane instead of sitting half
- * empty. The quiz panel stays a flex column purely for spacing.
- * Below 1024px the page stacks and scrolls normally. */
+/* BOX SIZING — the 70-90% rule: fitPanes() gives the pane's primary box a
+ * minimum height of 70% of the pane (capped at 90%) and scales the text up
+ * (FIT_MAX) or down (FIT_MIN) to fill it; the pane's flex layout CENTRES
+ * the box vertically and content stays top-aligned inside. Below 1024px
+ * the page stacks and scrolls normally. */
 /* ------------------------------------------------------------------ */
 #quiz-panel {
   display: flex;
@@ -102,6 +102,21 @@ body {
     overscroll-behavior: contain;
     scrollbar-width: thin;
   }
+  /* Panes are flex columns: .pane-inner's margin-block:auto then CENTRES
+     the content box vertically in the pane (dead space splits above and
+     below instead of pooling at the bottom), and degrades to top-aligned
+     scrolling when the box is taller than the pane. fitPane() applies the
+     70-90% height rule to the primary box (zoom-aware px). */
+  #question-pane {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* two-col shows the answer pane — as a flex column too (centred box). */
+#study-grid.two-col #answer-pane {
+  display: flex;
+  flex-direction: column;
 }
 
 /* Inner column: centred reading measure with page gutters.
@@ -112,6 +127,7 @@ body {
   width: 100%;
   max-width: 64rem;
   margin-inline: auto;
+  margin-block: auto;  /* vertical centring inside the flex pane (>=1024px) */
   padding: 24px; /* page-margin */
   display: flex;
   flex-direction: column;

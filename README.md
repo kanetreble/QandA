@@ -22,13 +22,14 @@ design):
   its own explanation) fill the right pane. Free-text answers and unanswered
   questions stay single column.
 - **Everything fits on one page — and fills it.** At ≥1024px the shell is
-  viewport-locked and boxes take their **content's natural height** (never
-  stretched into emptiness), while the text is dynamically scaled to fill
-  the screen: **up** (capped at 1.35×) when short content would only
-  partly fill the pane, **down** (floored at 0.6×) when it overflows — so
-  prompts, options, rationales and distractor cards display without
-  scrolling. Only when content hits that floor does a pane scroll
-  internally. Below 1024px the columns stack and the page scrolls normally.
+  viewport-locked and the **70–90% rule** applies: the primary box (question
+  card or slide) never falls below **70% of the pane** and never exceeds
+  **90%**, and is **vertically centred** in the pane (dead space splits
+  above and below instead of pooling at the bottom). The text is dynamically
+  scaled to fill the box: **up** (capped at 1.35×) when content is short,
+  **down** (floored at 0.6×) when it overflows — content stays **top-aligned
+  inside** the box. Below 1024px the columns stack and the page scrolls
+  normally.
 - **Adaptive option layout.** Short one-line options beside a long stem
   would leave the options column mostly empty, so they move **below the
   prompt in a two-column grid** instead; longer options keep the

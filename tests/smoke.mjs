@@ -139,11 +139,12 @@ for (const needle of [
   "overflow-y: auto",                 // fit-floor safety net
   "overscroll-behavior",
   "#capsule-bar",                     // single capsule bar (now at the bottom)
+  "margin-block: auto",               // boxes vertically centred in the pane
 ]) {
   if (shell.includes(needle)) ok("shell.css contains: " + needle);
   else bad("shell.css missing: " + needle);
 }
-for (const needle of ["fitPanes", "FIT_MIN", "FIT_MAX", "FIT_FILL", "opts-stacked", 'ev.key === "`"', "function resetQuestion", "function renderSlide", "function currentIsSlide"]) {
+for (const needle of ["fitPanes", "FIT_MIN", "FIT_MAX", "FIT_FILL", "BOX_FILL_MIN", "BOX_FILL_MAX", "primaryBox", "opts-stacked", 'ev.key === "`"', "function resetQuestion", "function renderSlide", "function currentIsSlide"]) {
   if (app.includes(needle)) ok("app.js contains: " + needle);
   else bad("app.js missing: " + needle);
 }
