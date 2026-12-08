@@ -46,7 +46,7 @@ if (/Answer &amp; Rationale — MedPrep/.test(html) || /4AT/.test(html)) {
   ok("no placeholder content");
 }
 /* Simplification pass: toolbar, keyhint and stem echo must stay removed. */
-for (const gone of ["back-to-decks", "keyhint", "answer-stem", "btn-theme", "prev-question", "next-question"]) {
+for (const gone of ["back-to-decks", "keyhint", "answer-stem", "btn-theme", "prev-question", "next-question", "topic-filter", "jump-list", "quiz-nav"]) {
   if (html.includes(gone)) bad("index.html still contains removed: " + gone);
   else ok("index.html free of: " + gone);
 }
@@ -132,7 +132,7 @@ for (const needle of [
   if (shell.includes(needle)) ok("shell.css contains: " + needle);
   else bad("shell.css missing: " + needle);
 }
-for (const needle of ["fitPanes", "FIT_MIN", 'ev.key === "`"']) {
+for (const needle of ["fitPanes", "FIT_MIN", 'ev.key === "`"', "function resetQuestion"]) {
   if (app.includes(needle)) ok("app.js contains: " + needle);
   else bad("app.js missing: " + needle);
 }

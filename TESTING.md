@@ -89,8 +89,8 @@ Run through this script in **Chrome and Edge** at **360px, 768px and
 | 1 | Open the page | Deck list shows both bundled decks; no console errors |
 | 2 | Click "MedPrep Clinical Sample Deck" | Single-column study surface opens; capsules show topic + `Q 01 / 09`; no header or toolbar |
 | 3 | Pick an option, press **Check answer** | Option marks correct/wrong; feedback line; answer pane shows the callout (letter + answer + status badge), rationale with source, distractor cards with per-option notes, and the next-question card |
-| 4 | Press **R** on an unanswered question | "Revealed" state; callout in warning colours |
-| 5 | Navigate with `←`/`→`, jump list, topic filter | All stay in sync; counter updates; answered state persists per question |
+| 4 | Click **Reveal answer** on an unanswered question, then press **R** | "Revealed" state with warning-colour callout; **R** then resets the question to unanswered (record cleared, single column) |
+| 5 | Navigate with `←`/`→` | Counter updates; answered state persists per question |
 | 6 | Answer all 9 questions, reach the score panel | Score summary correct; "Restart deck" resets |
 | 7 | Press <kbd>T</kbd> to toggle dark mode, reload | Dark persists (`localStorage['qanda-theme']`); theme applies before first paint |
 | 8 | Reload mid-deck | Deck + per-question progress resume from `localStorage` |
@@ -117,7 +117,7 @@ whether reload opens fresh (checked, default) or resumes progress (unchecked).
 ### Accessibility spot-checks
 
 - Tab through: focus-visible rings on every control (panes, options, capsules).
-- Keyboard-only: complete a question with `A`–`D`/`1`–`9`, `Enter`, `R`, `←`/`→`.
+- Keyboard-only: complete a question with `A`–`D`/`1`–`9`, `Enter`, `←`/`→`; `R` resets it.
 - Screen reader: `#sr-live` (role=status, aria-live=polite) announces question
   changes and check/reveal results; panes have labelled headings.
 - Contrast: success/warning/error callout colours come from the token palette

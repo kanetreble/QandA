@@ -198,9 +198,9 @@ function renderRichText(text) {
 function storageKey() { return LS_PREFIX + deckKey; }
 const LAST_DECK_KEY = LS_PREFIX + "last";
 
-/* Flatten mini-markdown to plain speech text for aria-live announcements and
- * jump-list snippets: images -> alt, links -> text, drop heading/inline
- * markers, collapse whitespace. Tables become a run of cell words. */
+/* Flatten mini-markdown to plain speech text for aria-live announcements:
+ * images -> alt, links -> text, drop heading/inline markers, collapse
+ * whitespace. Tables become a run of cell words. */
 function flattenText(text) {
   return String(text)
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -217,7 +217,6 @@ function saveProgress() {
   try {
     localStorage.setItem(storageKey(), JSON.stringify({
       index: current,
-      topic: ($("topic-filter") && $("topic-filter").value) || "__all__",
       records: recs,
     }));
     if (deckKey) localStorage.setItem(LAST_DECK_KEY, deckKey);
@@ -286,10 +285,7 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitP
 
 /* ------------------------------------------------------------- quiz logic */
 function filteredIndexes() {
-  const topic = ($("topic-filter") && $("topic-filter").value) || "__all__";
-  return deck.questions
-    .map((_, i) => i)
-    .filter((i) => topic === "__all__" || deck.questions[i].topic === topic);
+  return deck.questions.map((_, i) => i);
 }
 
 function computeScore() {
@@ -301,52 +297,6 @@ function computeScore() {
     else { attempted += 1; if (r.status === "correct") correct += 1; }
   }
   return { correct, attempted, revealed };
-}
-
-function buildTopicFilter(desired) {
-  const sel = $("topic-filter");
-  sel.innerHTML = "";
-  const add = (value, text) => {
-    const o = document.createElement("option");
-    o.value = value; o.textContent = text; sel.appendChild(o);
-  };
-  add("__all__", "All topics");
-  [...new Set(deck.questions.map((q) => q.topic))].sort().forEach((t) => add(t, t));
-  sel.value = desired && [...sel.options].some((o) => o.value === desired) ? desired : "__all__";
-  sel.onchange = onTopicChange;
-}
-
-function onTopicChange() {
-  const qid = current < order.length ? deck.questions[order[current]].id : null;
-  order = filteredIndexes();
-  const pos = qid ? order.findIndex((qi) => deck.questions[qi].id === qid) : -1;
-  current = pos >= 0 ? pos : 0;
-  $("score-panel").hidden = true;
-  renderQuestion();
-  saveProgress();
-}
-
-function buildJumpList() {
-  const sel = $("jump-list");
-  sel.innerHTML = "";
-  order.forEach((qi, pos) => {
-    const q = deck.questions[qi];
-    const rec = records.get(q.id);
-    const mark = rec
-      ? (rec.status === "correct" ? " ✓" : rec.status === "wrong" ? " ✗" : " ◐")
-      : "";
-    const o = document.createElement("option");
-    o.value = String(pos);
-    const flat = flattenText(q.prompt);
-    const snippet = flat.length > 60 ? flat.slice(0, 60) + "…" : flat;
-    o.textContent = `${pos + 1}. ${q.topic} — ${snippet}${mark}`;
-    sel.appendChild(o);
-  });
-  const done = document.createElement("option");
-  done.value = String(order.length);
-  done.textContent = "— Deck complete —";
-  sel.appendChild(done);
-  sel.value = String(current);
 }
 
 function announce(msg) {
@@ -362,7 +312,7 @@ function renderAnswerPane(q, rec) {
   if (!rec) {
     empty.hidden = false;
     emptyText.innerHTML =
-      'Answer the question and press <strong>Check answer</strong> — or press <kbd>R</kbd> — and the rationale appears here.';
+      'Answer the question and press <strong>Check answer</strong> (or <strong>Reveal answer</strong>) — the rationale appears here. Press <kbd>R</kbd> at any time to reset the question.';
     grid.hidden = true;
     return;
   }
@@ -467,8 +417,6 @@ function renderNextCard() {
 }
 
 function renderQuestion() {
-  buildJumpList();
-
   if (current >= order.length) {
     /* Deck-complete: single column — the score panel stands alone. */
     $("study-grid").classList.remove("two-col");
@@ -485,7 +433,7 @@ function renderQuestion() {
     $("progress").textContent = `Q ${String(order.length).padStart(2, "0")} / ${String(order.length).padStart(2, "0")}`;
     $("a-progress").textContent = $("progress").textContent;
     $("answer-empty-text").textContent =
-      "Deck complete — restart the deck or jump back to any question with the list.";
+      "Deck complete — restart the deck or navigate back with ←.";
     announce("Deck complete. " + $("score-summary").textContent);
     return;
   }
@@ -630,6 +578,19 @@ function revealAnswer() {
   announce(`Answer revealed: ${q.answer}.`);
 }
 
+/* R resets the current question: clears its stored record (correct/wrong/
+ * revealed) and any selection, returning it to the fresh unanswered state. */
+function resetQuestion() {
+  if (current >= order.length) return;
+  const q = deck.questions[order[current]];
+  const had = records.delete(q.id);
+  selectedLabel = null;
+  answered = false;
+  renderQuestion();
+  saveProgress();
+  announce(had ? "Question reset — answer it again." : "Question cleared.");
+}
+
 function go(delta) {
   const next = Math.min(Math.max(current + delta, 0), order.length);
   if (next === current) return;
@@ -658,7 +619,6 @@ function loadDeckRaw(raw, key, displayName) {
   records.clear();
 
   const saved = resetChecked() ? null : loadSaved();
-  buildTopicFilter(saved && saved.topic);
   if (saved && saved.records && typeof saved.records === "object") {
     for (const [id, r] of Object.entries(saved.records)) {
       if (r && typeof r.status === "string") {
@@ -811,7 +771,7 @@ function onGlobalKey(ev) {
     else if (current < order.length) go(1);
     return;
   }
-  if (ev.key.toLowerCase() === "r" && !answered) { revealAnswer(); return; }
+  if (ev.key.toLowerCase() === "r") { resetQuestion(); return; }
   // Select an MC option by its label (A–Z) or by number (1–9).
   if (current < order.length && !answered) {
     const q = deck.questions[order[current]];
@@ -870,11 +830,6 @@ async function init() {
 
   $("check-answer").addEventListener("click", checkAnswer);
   $("reveal-answer").addEventListener("click", revealAnswer);
-  $("jump-list").addEventListener("change", (ev) => {
-    current = Number(ev.target.value);
-    renderQuestion();
-    saveProgress();
-  });
   $("restart-quiz").addEventListener("click", restartDeck);
   $("next-inline").addEventListener("click", () => go(1));
   $("freetext-answer").addEventListener("keydown", (ev) => {

@@ -267,16 +267,6 @@ body.dragging::after {
 .q-feedback.bad { color: var(--bad); }
 .q-feedback.revealed { color: var(--warn); }
 
-/* ------------------------------------------------------------ quiz nav row */
-.quiz-nav {
-  display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
-}
-#topic-filter, #jump-list {
-  flex: 1 1 12rem; min-width: 0;
-  padding: 0.5rem 0.6rem; font: inherit; font-size: 0.88rem;
-  border: 1px solid var(--border); border-radius: 10px;
-  background: var(--card); color: var(--ink);
-}
 /* Reset-answers checkbox on the deck picker. */
 .reset-row {
   display: flex; align-items: flex-start; gap: 0.55rem;

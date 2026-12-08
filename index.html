@@ -259,11 +259,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <div id="q-feedback" class="q-feedback" hidden></div>
 
-            <nav class="quiz-nav" aria-label="Question navigation">
-              <select id="topic-filter" aria-label="Filter by topic"></select>
-              <select id="jump-list" aria-label="Jump to question"></select>
-            </nav>
-
             <div id="score-panel" class="score-panel" hidden>
               <h2 class="score-heading">Deck complete</h2>
               <p id="score-summary" class="score-summary"></p>
@@ -290,7 +285,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <!-- Empty state: shown before answering (and on the deck-complete screen) -->
           <div id="answer-empty" class="answer-empty">
             <span class="material-symbols-outlined answer-empty-icon" aria-hidden="true">lightbulb</span>
-            <p id="answer-empty-text">Answer the question and press <strong>Check answer</strong> — or press <kbd>R</kbd> — and the rationale appears here.</p>
+            <p id="answer-empty-text">Answer the question and press <strong>Check answer</strong> (or <strong>Reveal answer</strong>) — the rationale appears here. Press <kbd>R</kbd> at any time to reset the question.</p>
           </div>
 
           <!-- Split-pane review grid (shown once answered / revealed) -->

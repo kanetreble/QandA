@@ -35,7 +35,7 @@ design):
 │  │  prompt + options    │   │  │ │exam card │ │ │ ✓ Correct —  │ │
 │  │  [Check answer]      │   │  │ │(marked)  │ │ │ A. Acute…    │ │
 │  └──────────────────────┘  │   │ ├──────────┤ │ │ rationale    │ │
-│  topic filter ▾ jump ▾     │   │ │filter/jmp│ │ │ + source     │ │
+│  R resets · ←→ navigate    │   │ │ ←/→ nav  │ │ │ + source     │ │
 │                            │   │ └──────────┘ │ ├──────────────┤ │
 │      ONE column            │   │              │ │ distractors  │ │
 └────────────────────────────┘   │              │ │ + next card  │ │
@@ -126,13 +126,12 @@ Press <kbd>`</kbd> (backtick) at any time to return to the deck picker.
 - Click an option (or type a free-text answer), then press **Check answer**.
   The correct option is highlighted green, a wrong pick red, and the verdict
   appears in the answer pane.
-- Press **Reveal answer** (`R`) to skip — the answer and rationale show, and
-  the question is marked *revealed* (◐) rather than wrong.
-- **Navigate** with the `←`/`→` arrow keys or the **jump list** dropdown (each
-  entry shows its position, topic, question snippet, and a ✓/✗/◐ status mark;
-  the last entry is *Deck complete*).
-- **Filter by topic** with the topic dropdown — the deck narrows to that
-  topic's questions and your place is kept by question id.
+- Click **Reveal answer** to skip — the answer and rationale show, and the
+  question is marked *revealed* (◐) rather than wrong.
+- Press <kbd>R</kbd> to **reset the current question** — its record is
+  cleared and it returns to the fresh unanswered state, so you can try again.
+- **Navigate** with the `←`/`→` arrow keys; each question's answered state
+  persists as you move through the deck.
 - **Keyboard shortcuts** (the app shows no on-screen hint line — look them up
   here):
 
@@ -142,7 +141,7 @@ Press <kbd>`</kbd> (backtick) at any time to return to the deck picker.
   | `A`–`Z` | select the option with that label |
   | `1`–`9` | select the 1st–9th option |
   | `Enter` | check answer, then go to the next question |
-  | `R` | reveal the answer |
+  | `R` | reset the current question (clear it and try again) |
   | `` ` `` (backtick) | back to the deck picker |
   | `T` | toggle dark / light mode |
 
@@ -154,7 +153,7 @@ Press <kbd>`</kbd> (backtick) at any time to return to the deck picker.
 - **Dark mode**: press <kbd>T</kbd> to toggle. The default follows your system
   preference; your choice is saved (`localStorage` key `qanda-theme`) and
   applied before first paint on every later visit.
-- **Progress**: per deck, the app saves your position, topic filter, and every
+- **Progress**: per deck, the app saves your position and every
   answer to `localStorage` (key `qanda:v1:<deck>`). Close the tab, come back —
   you resume exactly where you left off. The last-used bundled deck is also
   remembered and auto-opens on load. (Decks loaded by drag-and-drop resume
@@ -205,7 +204,7 @@ Field meanings:
 | Field | Required | Meaning |
 |-------|----------|---------|
 | `id` | yes | Unique within the deck; lowercase-hyphenated (`cardiology-001`). Used as the key for progress tracking — never reuse one. |
-| `topic` | yes | Category shown as a badge and in the topic filter. Keep casing consistent. |
+| `topic` | yes | Category shown in the pane capsule. Keep casing consistent. |
 | `prompt` | yes | The question. Supports mini-markdown (`**bold**`, `*italic*`, `` `code` ``, `- lists`, tables, headings, images) and a few inline HTML tags. |
 | `options` | no | `{label, text}` pairs for multiple choice. Omit for free-text questions. Labels ≤ 8 chars, unique. |
 | `answer` | yes | For MC: the **`label`** of the correct option (case-sensitive, not the text). For free-text: the expected answer; `/` or `or` separates accepted alternatives. |
@@ -285,9 +284,8 @@ TESTING.md                  # smoke test + automated probe + manual browser scri
 
 ## Known limitations & possible improvements
 
-- **No shuffling or spaced repetition** — questions run in deck order; the
-  topic filter is the only reordering. (Shuffle mode and per-topic drills are
-  natural next steps.)
+- **No shuffling or spaced repetition** — questions run in deck order.
+  (Shuffle mode and per-topic drills are natural next steps.)
 - **Grading is minimal** — multiple choice is exact-label; free text is exact
   string match with `/`-separated alternatives. No fuzzy/partial credit.
 - **The markdown renderer is deliberately tiny** (`renderRichText` in
